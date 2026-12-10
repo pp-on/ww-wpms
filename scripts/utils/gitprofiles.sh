@@ -59,6 +59,14 @@ gp_valid_name() {
     [[ "${1:-}" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]
 }
 
+# The .env is sourced, so a value with quotes, $, ` or spaces would run as
+# shell code on the next start. Allow only what a user/host/URL needs.
+gp_safe_value() {
+    [[ "${1:-}" =~ ^[A-Za-z0-9._@:/~+-]*$ ]] && return 0
+    gp_err "Refusing unsafe value '$1' (allowed: letters, digits . _ @ : / ~ + -)"
+    return 1
+}
+
 # NAME -> "USER HOST PROTO" on stdout; 1 if the profile does not exist
 gp_get() {
     local name="${1:-}" var spec f line
@@ -119,7 +127,7 @@ gp_list() {
     names="$(gp_names)"
     if [[ -z "$names" ]]; then
         echo "No git profiles defined in $(gp_env_file)"
-        echo "Add one with: webwerk set profile add"
+        echo "Add one with: ww set profile add"
         return 1
     fi
     printf "%-16s %-24s %-20s %s\n" "PROFILE" "GIT USER" "HOST" "PROTO"
@@ -144,6 +152,7 @@ gp_list() {
 # existing line for KEY). Shared with the base-URL prompt below.
 gp_env_set() {
     local key="$1" value="$2" f
+    gp_safe_value "$value" || return 1
     f="$(gp_env_file)"
     if [[ ! -f "$f" ]]; then
         touch "$f" && chmod 600 "$f"
@@ -159,6 +168,7 @@ gp_env_set() {
 # NAME USER HOST PROTO -> persist to the .env in use
 gp_write() {
     local name="$1" user="$2" host="$3" proto="$4" f
+    gp_valid_name "$name" && gp_safe_value "$user" && gp_safe_value "$host" && gp_safe_value "$proto" || return 1
     f="$(gp_env_file)"
     if [[ ! -f "$f" ]]; then
         touch "$f" && chmod 600 "$f"
@@ -187,7 +197,7 @@ gp_set_default() {
 gp_rm() {
     local name="${1:-}" f cur
     if [[ -z "$name" ]]; then
-        gp_err "set profile rm NAME  (webwerk get profiles lists them)"
+        gp_err "set profile rm NAME  (ww get profiles lists them)"
         return 1
     fi
     gp_get "$name" >/dev/null || { gp_err "Unknown profile: '$name'"; gp_list >&2; return 1; }
@@ -311,7 +321,7 @@ gp_edit() {
     local cur_user cur_host cur_proto
 
     if [[ -z "$name" ]]; then
-        gp_err "set profile edit NAME  (webwerk get profiles lists them)"
+        gp_err "set profile edit NAME  (ww get profiles lists them)"
         return 1
     fi
     if ! gp_get "$name" >/dev/null; then
@@ -352,7 +362,7 @@ gp_resolve() {
     # Nothing configured
     if [[ -n "$(gp_names)" ]]; then
         gp_err "No default profile set. Pick one with -G NAME, or:"
-        gp_err "    webwerk set profile default NAME"
+        gp_err "    ww set profile default NAME"
         gp_list >&2
         return 1
     fi
@@ -394,7 +404,7 @@ gp_resolve_base_url() {
         gp_err "LOCAL_URL_BASE is not set and there is no terminal to ask"
         gp_err "Add it to $(gp_env_file), e.g.:"
         gp_err "    LOCAL_URL_BASE=netcup.local"
-        gp_err "or pass it per run: webwerk install -b netcup.local"
+        gp_err "or pass it per run: ww install -b netcup.local"
         return 1
     fi
 
@@ -411,7 +421,7 @@ gp_resolve_base_url() {
         gp_err "The base URL cannot be empty"
     done
 
-    gp_env_set LOCAL_URL_BASE "$reply"
+    gp_env_set LOCAL_URL_BASE "$reply" || return 1
     gp_ok "LOCAL_URL_BASE=$reply saved to $(gp_env_file)"
     echo "$reply"
     return 0
@@ -419,6 +429,6 @@ gp_resolve_base_url() {
 
 export -f gp_have_tty gp_env_set gp_resolve_base_url
 export -f gp_err gp_say gp_ok gp_warn
-export -f gp_env_file gp_names gp_valid_name gp_get gp_field gp_url gp_list
+export -f gp_env_file gp_names gp_valid_name gp_safe_value gp_get gp_field gp_url gp_list
 export -f gp_write gp_set_default gp_rm gp_prompt gp_field_preview
 export -f gp_add gp_edit gp_resolve

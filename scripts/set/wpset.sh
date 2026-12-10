@@ -73,17 +73,6 @@ require_arg() {
 # HELPER FUNCTIONS
 #===============================================================================
 
-# Find wp-config.php in directory
-find_wp_config() {
-    local search_dir="${1:-${WORDPRESS_BASE_DIR:-.}}"
-    wp_config_path=$(find "$search_dir" -name "wp-config.php" 2>/dev/null | head -n 1)
-    
-    if [[ -n "$wp_config_path" ]]; then
-        log_info "Found wp-config.php at: $wp_config_path"
-    else
-        log_error "wp-config.php not found in: $search_dir"
-    fi
-}
 
 # Setup Akeeba Download ID (new function)
 setup_akeeba_download_id() {
@@ -133,13 +122,13 @@ setup_all_licenses() {
 # COMMAND LINE INTERFACE
 #===============================================================================
 
-# Per-WHAT help: webwerk set theme help
+# Per-WHAT help: ww set theme help
 show_theme_help() {
     cat << EOF
-webwerk set theme — activate a theme on selected sites
+ww set theme — activate a theme on selected sites
 
 Usage:
-  webwerk set theme [webwerk|NAME|NUM] [-s sites | -a | -A]
+  ww set theme [webwerk|NAME|NUM] [-s sites | -a | -A]
 
   (no arg)   list installed themes and pick one to activate; with -A
              (no prompts) print the per-site overview like 'get themes'
@@ -159,13 +148,13 @@ Aliases: -W abbreviates the word 'webwerk' (theme -W = theme webwerk);
 EOF
 }
 
-# Per-WHAT help: webwerk set plugin help
+# Per-WHAT help: ww set plugin help
 show_plugin_help() {
     cat << EOF
-webwerk set plugin — manage plugins on selected sites
+ww set plugin — manage plugins on selected sites
 
 Usage:
-  webwerk set plugin <action> [NAME|FROM] [-s sites | -a | -A]
+  ww set plugin <action> [NAME|FROM] [-s sites | -a | -A]
 
 Actions:
   install NAME      install (and activate) a plugin   (alias: -i NAME)
@@ -174,7 +163,7 @@ Actions:
   activate NAME     activate a plugin
   deactivate NAME   deactivate a plugin
   remove NAME       delete a plugin
-  (to list plugins, use 'webwerk get plugins')
+  (to list plugins, use 'ww get plugins')
 
 Options:
   --no-activate     with install/copy, don't activate the plugin (default: activate)
@@ -187,18 +176,18 @@ Site selection (may appear anywhere on the line):
 EOF
 }
 
-# Per-WHAT help: webwerk set site help
+# Per-WHAT help: ww set site help
 show_site_help() {
     cat << EOF
-webwerk set site — view/change site config on selected sites
+ww set site — view/change site config on selected sites
 
 Usage:
-  webwerk set site license  <acf|wpmdb|akeeba|all>
-  webwerk set site remote   [show | add NAME URL | URL | profile [NAME]]
-  webwerk set site url      [show | <home|siteurl|both> [URL]]
+  ww set site license  <acf|wpmdb|akeeba|all>
+  ww set site remote   [show | add NAME URL | URL | profile [NAME]]
+  ww set site url      [show | <home|siteurl|both> [URL]]
 
-'set site' is write-only — to view current values use 'webwerk get license'
-/ 'webwerk get url' (remote's view is 'webwerk get remote', or 'site remote
+'set site' is write-only — to view current values use 'ww get license'
+/ 'ww get url' (remote's view is 'ww get remote', or 'site remote
 show' for a quick per-selection look).
   license        apply a license (acf=-f, wpmdb=-m, akeeba=-k, all)
   remote URL     set origin to that URL directly
@@ -214,19 +203,19 @@ Site selection (may appear anywhere on the line; default: current directory):
 EOF
 }
 
-# Per-WHAT help: webwerk set config help
+# Per-WHAT help: ww set config help
 show_config_help() {
     cat << EOF
-webwerk set config — view/change WordPress config toggles on selected sites
+ww set config — view/change WordPress config toggles on selected sites
 
 Usage:
-  webwerk set config                 show debug / indexing / https state per site
-  webwerk set config debug on|off    toggle WP_DEBUG        (= -x on|off)
-  webwerk set config errors hide|show   hide/show PHP errors   (hide = -z)
-  webwerk set config indexing on|off search-engine indexing (off = -r)
-  webwerk set config hardening on|off plugin-free wp-config.php hardening
-  webwerk set config https           force HTTPS in wp-config + URLs (= -S)
-  webwerk set config htaccess        create/update .htaccess (= --htaccess)
+  ww set config                 show debug / indexing / https state per site
+  ww set config debug on|off    toggle WP_DEBUG        (= -x on|off)
+  ww set config errors hide|show   hide/show PHP errors   (hide = -z)
+  ww set config indexing on|off search-engine indexing (off = -r)
+  ww set config hardening on|off plugin-free wp-config.php hardening
+  ww set config https           force HTTPS in wp-config + URLs (= -S)
+  ww set config htaccess        create/update .htaccess (= --htaccess)
 
 'hardening on' adds a marked block to wp-config.php: DISALLOW_FILE_EDIT,
 DISALLOW_UNFILTERED_HTML, WP_AUTO_UPDATE_CORE=minor, disables xmlrpc and the
@@ -237,10 +226,10 @@ Site selection (-s NAMES | -a | -A) may appear anywhere; default = current dir.
 EOF
 }
 
-# Per-WHAT help: webwerk set profile help
+# Per-WHAT help: ww set profile help
 show_profile_help() {
     cat << EOF
-webwerk set profile — manage git profiles (the accounts installs clone from)
+ww set profile — manage git profiles (the accounts installs clone from)
 
 A profile has four parts: its name, the git user/organisation, the host, and the
 protocol. Nothing about the account is hardcoded — a clone URL only ever comes
@@ -251,13 +240,13 @@ from a profile (or from install -r URL for a one-off).
   https HOST is the hostname:        https://github.com/ojnickel/<repo>.git
 
 Usage:
-  webwerk set profile add                        ask for name, user, host, proto
-  webwerk set profile add NAME USER HOST [PROTO] add without prompting (ssh)
-  webwerk set profile edit NAME                  change it, current values offered
-  webwerk set profile edit NAME USER HOST PROTO  change it without prompting
-  webwerk set profile rm NAME                    remove it
-  webwerk set profile default NAME               use it when install has no -G
-  webwerk get profiles                           list them (read-only)
+  ww set profile add                        ask for name, user, host, proto
+  ww set profile add NAME USER HOST [PROTO] add without prompting (ssh)
+  ww set profile edit NAME                  change it, current values offered
+  ww set profile edit NAME USER HOST PROTO  change it without prompting
+  ww set profile rm NAME                    remove it
+  ww set profile default NAME               use it when install has no -G
+  ww get profiles                           list them (read-only)
 
 Profiles are written to the .env in use (project .env, else ~/.env), never into
 the repository. The first profile added becomes the default automatically.
@@ -265,13 +254,13 @@ If an install finds no profiles at all, it offers to create one on the spot.
 EOF
 }
 
-# Per-WHAT help: webwerk set branch help
+# Per-WHAT help: ww set branch help
 show_branch_help() {
     cat << EOF
-webwerk set branch — create/switch, rename and merge wp-content branches per site
+ww set branch — create/switch, rename and merge wp-content branches per site
 
 Usage:
-  webwerk set branch NAME                work on branch NAME here — one command
+  ww set branch NAME                work on branch NAME here — one command
                                          for the whole sequence:
                                            fetch (if NAME is not known yet)
                                            create it, tracking origin/NAME when
@@ -281,25 +270,25 @@ Usage:
                                            switch to it
                                            push -u origin (sets the upstream)
                                          Add 'no-push' to keep it local.
-  webwerk set branch                     no NAME -> pick from existing branches
-  webwerk set branch all                 bring in every branch origin has that
+  ww set branch                     no NAME -> pick from existing branches
+  ww set branch all                 bring in every branch origin has that
                                          is not local yet. A clone only makes
                                          the default branch local, so this is
                                          how an already installed site gets
                                          'live', 'staging', … Nothing is checked
                                          out or pushed — you stay where you are.
                                          (at install time: install -B)
-  webwerk set branch rename [OLD] NEW    rename a branch and push the new name
+  ww set branch rename [OLD] NEW    rename a branch and push the new name
                                          -u origin. One name renames the branch
                                          the site is on; two name it explicitly.
                                          'no-push' keeps the rename local.
                                          origin/OLD is left alone (see below).
-  webwerk set branch merge [NAME]        merge the current branch into NAME
+  ww set branch merge [NAME]        merge the current branch into NAME
                                          (default: live), then switch back
 
-To LIST branches use 'webwerk get branch' (-l local / -r remote) — it refreshes
+To LIST branches use 'ww get branch' (-l local / -r remote) — it refreshes
 from origin first, so a branch created after your clone is listed; for the
-wp-content remote URL(s) use 'webwerk get remote' (add fetch/push to see just
+wp-content remote URL(s) use 'ww get remote' (add fetch/push to see just
 one).
 
 The verb 'add' is optional — 'set branch live' and 'set branch add live' are the
@@ -320,14 +309,14 @@ Site selection (-s NAMES | -a | -A) may appear anywhere; default = current dir.
 EOF
 }
 
-# Per-WHAT help: webwerk set user help
+# Per-WHAT help: ww set user help
 show_user_help() {
     cat << EOF
-webwerk set user — manage users on selected sites
+ww set user — manage users on selected sites
 
 Usage:
-  webwerk set user                   list users per site
-  webwerk set user add NAME [--role R] [--pass P] [--email E]
+  ww set user                   list users per site
+  ww set user add NAME [--role R] [--pass P] [--email E]
 
   --role   administrator (default; 'admin' accepted) | editor | author |
            contributor | subscriber. If omitted and interactive, you're prompted
@@ -358,12 +347,12 @@ INFORMATION & DISPLAY:
   -p, --print                  Print selected sites
   -o, --os-detection           Show operating system information
   -c, --colors                 Initialize color scheme
-  (site health check moved to 'webwerk doctor sites')
+  (site health check moved to 'ww doctor sites')
 
-  Read-only views live under 'webwerk get' (status, brief, plugins, themes,
-  core, remote, url, license, branch, db, profiles) — see 'webwerk get help'.
+  Read-only views live under 'ww get' (status, brief, plugins, themes,
+  core, remote, url, license, branch, db, profiles) — see 'ww get help'.
 
-SITE CONFIG (webwerk set site help for details):
+SITE CONFIG (ww set site help for details):
   site license <acf|wpmdb|akeeba|all>  Apply a license (view: 'get license')
   site remote  [show|add|URL|profile]  Show/add/set the wp-content git remote
   site url     [show|<home|siteurl|both> ...]  Show/set home & siteurl
@@ -373,13 +362,13 @@ THEMES:
                                = activate the webwerk theme (skip if already active;
                                pick one if not installed). NAME|NUM = activate it.
   -W                           Abbreviates the word 'webwerk' ('theme -W')
-  -T, --themes NUM|NAME        Activate that theme (to list, use 'webwerk get themes')
+  -T, --themes NUM|NAME        Activate that theme (to list, use 'ww get themes')
 
 OUTPUT & FORMATTING:
   --out TEXT TYPE             Output formatted text with border
   -t, --text-color TEXT COLOR  Output colored text
 
-GIT OPERATIONS (webwerk set branch help for details):
+GIT OPERATIONS (ww set branch help for details):
   branch NAME [no-push]       Work on NAME here: fetch + create (tracking
                               origin/NAME if origin has it) + switch + push -u
                               origin. 'no-push' keeps it local. No NAME -> pick
@@ -391,7 +380,7 @@ GIT OPERATIONS (webwerk set branch help for details):
                               it local. origin/OLD is kept, not deleted
   branch merge [NAME]         Merge current branch into NAME (default live),
                               no push, switch back afterwards
-                              (to LIST branches: webwerk get branch -l/-r)
+                              (to LIST branches: ww get branch -l/-r)
   --git SUBCOMMAND            Run git subcommand (pull, log)
   -G, --git-pull              Update repositories via git pull (legacy alias: -gl)
 
@@ -402,7 +391,7 @@ PLUGIN MANAGEMENT:
   plugin activate NAME         Activate a plugin
   plugin deactivate NAME       Deactivate a plugin
   plugin remove NAME           Delete a plugin
-  (to list plugins, use 'webwerk get plugins')
+  (to list plugins, use 'ww get plugins')
   --no-activate                With install/copy, skip activating (default: activate)
   Flag aliases for the first three:
   -i, --install-plugin PLUGIN  = plugin install
@@ -415,7 +404,7 @@ LICENSE KEYS:
   -k, --akeeba-license        Setup Akeeba Download ID
   --setup-all-licenses        Setup all available license keys
 
-USER MANAGEMENT (webwerk set user help for details):
+USER MANAGEMENT (ww set user help for details):
   user [add …]                List users, or add one (role defaults to admin)
   -n, --new-user              Create new admin user (with -U/-P/-E)
   -U, --wp-user USER          Set username for new user (default: ${wp_user})
@@ -425,7 +414,7 @@ USER MANAGEMENT (webwerk set user help for details):
 DATABASE:
   -R, --search-replace OLD NEW  Run wp search-replace across selected sites
 
-WORDPRESS CONFIGURATION (webwerk set config help for details):
+WORDPRESS CONFIGURATION (ww set config help for details):
   config [debug|errors|indexing|hardening|https|htaccess …]  View/toggle the settings below
   -x, --wp-debug MODE         Enable/disable debug mode (on/off)
   -z, --hide-errors           Hide WordPress errors
@@ -533,12 +522,12 @@ parse_arguments() {
                     shift
                     list_wp_themes "$1"
                 else
-                    log_error "set -T needs a theme NUM|NAME to activate; 'webwerk get themes' lists them."
+                    log_error "set -T needs a theme NUM|NAME to activate; 'ww get themes' lists them."
                     exit 1
                 fi
                 ;;
             theme)
-                # WHAT form: webwerk set theme [webwerk|NAME|NUM]
+                # WHAT form: ww set theme [webwerk|NAME|NUM]
                 #   no arg   -> list + interactive pick
                 #   webwerk  -> skip if active, pick if missing (-W = 'webwerk')
                 #   NAME|NUM -> same as -T NAME|NUM (activate it)
@@ -551,17 +540,17 @@ parse_arguments() {
                     fi
                 elif [[ ${all_sites_auto:-0} -eq 1 ]]; then
                     # -A is no-prompt and there is no theme to activate; the
-                    # read-only overview lives in 'webwerk get themes'.
-                    log_warning "set theme (-A) needs a theme NAME|NUM to activate; 'webwerk get themes' lists them."
+                    # read-only overview lives in 'ww get themes'.
+                    log_warning "set theme (-A) needs a theme NAME|NUM to activate; 'ww get themes' lists them."
                 else
                     list_wp_themes ""
                 fi
                 ;;
             plugin)
-                # WHAT form: webwerk set plugin <action> [NAME|FROM]
+                # WHAT form: ww set plugin <action> [NAME|FROM]
                 #   install NAME | copy FROM | update NAME|all  (= -i / -y / -u)
                 #   activate NAME | deactivate NAME | remove NAME
-                #   (listing plugins is read-only -> 'webwerk get plugins')
+                #   (listing plugins is read-only -> 'ww get plugins')
                 require_arg "plugin" "${2:-}"
                 shift
                 case "$1" in
@@ -571,18 +560,18 @@ parse_arguments() {
                     activate)   require_arg "plugin activate" "${2:-}";   shift; wp_plugin_action activate "$1" ;;
                     deactivate) require_arg "plugin deactivate" "${2:-}"; shift; wp_plugin_action deactivate "$1" ;;
                     remove)     require_arg "plugin remove" "${2:-}";     shift; wp_plugin_action delete "$1" ;;
-                    list)       log_error "plugin listing moved to 'webwerk get plugins'."; exit 1 ;;
+                    list)       log_error "plugin listing moved to 'ww get plugins'."; exit 1 ;;
                     *) log_error "plugin: unknown action '$1'. Use: install, copy, update, activate, deactivate, remove"; exit 1 ;;
                 esac
                 ;;
             site)
-                # WHAT form: webwerk set site <license|remote|url> [show|set|add ...]
+                # WHAT form: ww set site <license|remote|url> [show|set|add ...]
                 # Terminal: reads positionals directly and returns. Selection/config
                 # flags are hoisted to the front in main(), so they may appear anywhere.
                 local _sub="${2:-}" a3="${3:-}" a4="${4:-}" a5="${5:-}"
                 case "$_sub" in
                     license)
-                        [[ -z "$a3" ]] && { log_error "site license <acf|wpmdb|akeeba|all>  (to view: webwerk get license)"; exit 1; }
+                        [[ -z "$a3" ]] && { log_error "site license <acf|wpmdb|akeeba|all>  (to view: ww get license)"; exit 1; }
                         site_license_set "$a3" ;;
                     remote)
                         case "$a3" in
@@ -607,10 +596,10 @@ parse_arguments() {
                 return 0
                 ;;
             profile)
-                # WHAT form: webwerk set profile <add|edit|rm|default> [NAME] [USER] [HOST] [PROTO]
+                # WHAT form: ww set profile <add|edit|rm|default> [NAME] [USER] [HOST] [PROTO]
                 #   A profile holds git user + host + protocol; it is the only
                 #   source of clone URLs. Not site-scoped - it writes the .env.
-                #   (listing is read-only -> 'webwerk get profiles')
+                #   (listing is read-only -> 'ww get profiles')
                 case "${2:-}" in
                     add)     gp_add  "${3:-}" "${4:-}" "${5:-}" "${6:-}" || exit 1 ;;
                     edit)    gp_edit "${3:-}" "${4:-}" "${5:-}" "${6:-}" || exit 1 ;;
@@ -622,14 +611,14 @@ parse_arguments() {
                              fi
                              gp_set_default "${3}" || exit 1 ;;
                     show|list)
-                             log_error "profile listing is read-only: 'webwerk get profiles'"; exit 1 ;;
+                             log_error "profile listing is read-only: 'ww get profiles'"; exit 1 ;;
                     "")      log_error "set profile: use add | edit NAME | rm NAME | default NAME"; exit 1 ;;
                     *)       log_error "set profile: unknown action '${2}'. Use: add, edit, rm, default"; exit 1 ;;
                 esac
                 exit 0
                 ;;
             branch)
-                # WHAT form: webwerk set branch [add] <NAME|all> [no-push] | merge [NAME]
+                # WHAT form: ww set branch [add] <NAME|all> [no-push] | merge [NAME]
                 #   NAME  -> fetch + create NAME (tracking origin/NAME when origin has
                 #            it) + switch to it + push -u origin; 'no-push' keeps it
                 #            local. No NAME -> pick from existing branches.
@@ -640,7 +629,7 @@ parse_arguments() {
                 #   The verb 'add' is optional ('set branch live' == 'set branch add
                 #   live'); it stays accepted, and is *required* for more than one
                 #   name, so a mistyped 'merge' cannot silently create+push branches.
-                #   (listing branches is read-only -> 'webwerk get branch')
+                #   (listing branches is read-only -> 'ww get branch')
                 case "${2:-}" in
                     merge)  site_branch_merge "${3:-live}"; return 0 ;;
                     rename|mv)
@@ -667,7 +656,7 @@ parse_arguments() {
                     fetch)
                         log_error "'branch fetch' is now 'branch all' (or 'branch NAME' for one)."; exit 1 ;;
                     show|list)
-                        log_error "branch listing moved to 'webwerk get branch' (-l local / -r remote); use 'set branch NAME' or 'set branch merge [NAME]'."; exit 1 ;;
+                        log_error "branch listing moved to 'ww get branch' (-l local / -r remote); use 'set branch NAME' or 'set branch merge [NAME]'."; exit 1 ;;
                 esac
                 shift                                       # drop 'branch'
                 local had_add=0
@@ -695,7 +684,7 @@ parse_arguments() {
                 return 0
                 ;;
             config)
-                # WHAT form: webwerk set config <debug|errors|indexing|https|htaccess> [on|off|hide|show]
+                # WHAT form: ww set config <debug|errors|indexing|https|htaccess> [on|off|hide|show]
                 local c_what="${2:-}" c_val="${3:-}"
                 case "$c_what" in
                     ""|show)  site_config_show ;;
@@ -710,7 +699,7 @@ parse_arguments() {
                 return 0
                 ;;
             user)
-                # WHAT form: webwerk set user [add NAME [--role R] [--pass P] [--email E]]
+                # WHAT form: ww set user [add NAME [--role R] [--pass P] [--email E]]
                 shift  # consume 'user'
                 case "${1:-show}" in
                     ""|show) site_user_show ;;

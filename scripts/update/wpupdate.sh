@@ -575,7 +575,7 @@ show_help() {
 WordPress Update Script v${SCRIPT_VERSION}
 =========================================
 
-USAGE: webwerk update [core|plugins] [OPTIONS]
+USAGE: ww update [core|plugins] [OPTIONS]
 
 TARGET (optional):
   core                         Update WordPress core only
@@ -626,17 +626,17 @@ OUTPUT & DISPLAY:
   -h, --help                  Show this help message
 
 EXAMPLES:
-  webwerk update                                       # ask y/n/x before each site
-  webwerk update -a                                    # update all sites, pause between each
-  webwerk update -A                                    # update all, no pause, no prompts (= -ay)
-  webwerk update -l                                    # pick sites by number, then update them
-  webwerk update core -Ay                              # core only, auto all
-  webwerk update plugins -Ay                           # plugins only, auto all
-  webwerk update plugins -Ay                           # all plugins, auto all sites
-  webwerk update plugin woocommerce -Ay                # one plugin, auto all sites
-  webwerk update -A --minor --exclude-plugins plugin1  # patch-level only, skip plugin1
-  webwerk update -Agpy                                 # update all, commit, push
-  webwerk update -AP                                   # push all sites (no update)
+  ww update                                       # ask y/n/x before each site
+  ww update -a                                    # update all sites, pause between each
+  ww update -A                                    # update all, no pause, no prompts (= -ay)
+  ww update -l                                    # pick sites by number, then update them
+  ww update core -Ay                              # core only, auto all
+  ww update plugins -Ay                           # plugins only, auto all
+  ww update plugins -Ay                           # all plugins, auto all sites
+  ww update plugin woocommerce -Ay                # one plugin, auto all sites
+  ww update -A --minor --exclude-plugins plugin1  # patch-level only, skip plugin1
+  ww update -Agpy                                 # update all, commit, push
+  ww update -AP                                   # push all sites (no update)
 
 CONFIGURATION:
   Configuration loaded from: .env
@@ -871,7 +871,7 @@ main() {
         process_sites_all
         interactive_select=true
         if ! have_tty; then
-            log_error "'webwerk update' with no site selection asks before each site and needs a terminal."
+            log_error "'ww update' with no site selection asks before each site and needs a terminal."
             log_error "For unattended runs use -A (all, no prompts) or -B (batch)."
             exit 1
         fi

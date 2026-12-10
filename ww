@@ -152,7 +152,7 @@ Webwerk WordPress Management Suite v2.0
 
 USAGE: $0 COMMAND [OPTIONS]
 
-COMMANDS:  ( webwerk VERB [MODE] [OPTIONS] ;  MODE = local (default) | bare | ddev )
+COMMANDS:  ( ww VERB [MODE] [OPTIONS] ;  MODE = local (default) | bare | ddev )
   install [local]  Local WordPress installation with git repository (default)
   install bare     Bare WordPress installation without git repository
   install ddev     DDEV-based WordPress installation
@@ -185,7 +185,7 @@ EXAMPLES:
   $0 update --all-sites --yes-update
   $0 update ddev                          # Update the DDEV site here
   $0 u ddev -g --sum                      # Update DDEV site with git commits
-  $0 set --sites=mysite --wp-debug on
+  $0 set -s mysite config debug on
   $0 set ddev -S                          # Modify DDEV site
   $0 remove ddev                          # remove the DDEV container here
   $0 remove local                         # drop DB + wipe files of the WP site here
@@ -201,7 +201,7 @@ CONFIGURATION:
   - Database Host: ${DB_HOST:-'not set'}
   - Database User: ${DB_USER:-'not set'}
   - WP-CLI Path: ${WP_CLI_PATH:-'not set'}
-  - Git Profile: ${GIT_PROFILE:-'not set'} (profiles: GIT_PROFILE_<name>=USER@SSHHOST in .env)
+  - Git Profile: ${GIT_PROFILE:-'not set'} (profiles: GIT_PROFILE_<name>="USER HOST PROTO" in .env)
 
 FILES:
   ${SCRIPT_DIR}/.env                     Main configuration file
@@ -212,7 +212,7 @@ FILES:
 
 For command-specific help, use: $0 COMMAND --help
 
-Project: https://github.com/webwerk/wordpress-tools
+Project: https://github.com/ojnickel/ww-wpms
 EOF
 }
 
@@ -234,7 +234,6 @@ show_status() {
     echo "Script Files:"
     local scripts=(
         "scripts/install/wplocalinstall.sh"
-        "scripts/install/wpfunctionsinstall.sh"
         "scripts/update/wpupdate.sh"
         "scripts/set/wpset.sh"
         "scripts/utils/wphelpfunctions.sh"
@@ -310,7 +309,7 @@ render_install_progress() {
         "Downloading WordPress"
         "WordPress core downloaded"
         "Creating wp-config"
-        "Database reset"
+        "Creating database"
         "Installing WordPress"
         "Cloning repository"
         "Activating all"
@@ -549,7 +548,7 @@ remove_local() {
     done
     log_info "Remove done: $removed removed, $skipped skipped"
     # if our own log got recreated inside a wiped dir, remove it last (nothing logs after)
-    [[ "$wiped_log_dir" -eq 1 ]] && rm -f "$LOG_FILE"
+    if [[ "$wiped_log_dir" -eq 1 ]]; then rm -f "$LOG_FILE"; fi
 }
 
 main() {
@@ -580,7 +579,7 @@ main() {
             exit 0
             ;;
         "help")
-            # `webwerk help` -> top-level help; `webwerk help <cmd>` -> that cmd's help
+            # `ww help` -> top-level help; `ww help <cmd>` -> that cmd's help
             case "$(resolve_word "${2:-}" install update set get remove doctor)" in
                 install|update|set|get)
                     command="$(resolve_word "$2" install update set get remove doctor)"
@@ -599,7 +598,7 @@ main() {
                 sites)  load_helper_functions; doctor_sites "${@:3}" ;;
                 *)
                     if [[ "${2:-}" == "-h" || "${2:-}" == "--help" || "${2:-}" == "help" ]]; then
-                        echo "Usage: webwerk doctor [config|sites]"
+                        echo "Usage: ww doctor [config|sites]"
                         echo "  config  (default)   check webwerk's own setup (.env, ~/.keys, WP-CLI, scripts)"
                         echo "  sites   [-s NAMES]  per-site health verdict (WordPress installed / DB reachable)"
                     else
@@ -661,7 +660,7 @@ main() {
     # Execute command
     case "$command" in
         "install")
-            # Syntax: webwerk install [local|bare|ddev]  (local is the default)
+            # Syntax: ww install [local|bare|ddev]  (local is the default)
             local mode="local"
             case "${1:-}" in
                 -*|"") ;;  # no mode word (flag or none): keep default, consume nothing
@@ -700,7 +699,7 @@ main() {
                     shift
                     local plugin_name="${1:-}"
                     if [[ -z "$plugin_name" || "$plugin_name" == -* ]]; then
-                        log_error "Usage: webwerk update plugin <name>[,name,...] [OPTIONS]"
+                        log_error "Usage: ww update plugin <name>[,name,...] [OPTIONS]"
                         exit 1
                     fi
                     shift
@@ -721,7 +720,7 @@ main() {
                     shift
                     local theme_name="${1:-}"
                     if [[ -z "$theme_name" || "$theme_name" == -* ]]; then
-                        log_error "Usage: webwerk update theme <name> [OPTIONS]"
+                        log_error "Usage: ww update theme <name> [OPTIONS]"
                         exit 1
                     fi
                     shift
@@ -789,7 +788,7 @@ main() {
             exec bash "${SCRIPT_DIR}/scripts/get/wpget.sh" "$@"
             ;;
         "remove")
-            # Syntax: webwerk remove [local|ddev] [OPTIONS]  (DESTRUCTIVE; local is the default)
+            # Syntax: ww remove [local|ddev] [OPTIONS]  (DESTRUCTIVE; local is the default)
             local rmode="local"
             case "${1:-}" in
                 -*|"") ;;  # no mode word (flag or none): keep default local, consume nothing
@@ -798,7 +797,7 @@ main() {
                     case "$rmode" in
                         local|ddev) shift ;;  # a real mode word -> consume it
                         "bare")
-                            log_error "No separate 'bare' removal; use: webwerk remove local"
+                            log_error "No separate 'bare' removal; use: ww remove local"
                             exit 1
                             ;;
                         *)

@@ -33,6 +33,8 @@ init_config() {
     
     # Set defaults for variables not configured
     DB_NAME="${DB_NAME:-${CURRENT_DIR//[^a-zA-Z0-9]/_}}"
+    # it goes into SQL inside backticks: keep it to safe identifier chars
+    [[ "$DB_NAME" =~ ^[A-Za-z0-9_]+$ ]] || { log_error "Invalid database name '$DB_NAME' (letters, digits, _ only)"; exit 1; }
     # Site URL: no hardcoded host. -u/--wp-url wins; otherwise it is built from
     # LOCAL_URL_BASE, which is asked for and saved to the .env when unset.
     # (ddev mode overrides WP_URL later with <site>.ddev.site / nip.io.)
@@ -42,6 +44,9 @@ init_config() {
         WP_URL="${_base}/${CURRENT_DIR}"
     fi
     WP_TITLE="${WP_TITLE:-test${CURRENT_DIR^^}}"
+    WP_LOCALE="${WP_LOCALE:-de_DE}"
+    WP_ADMIN_USER="${WP_ADMIN_USER:-admin}"
+    WP_ADMIN_EMAIL="${WP_ADMIN_EMAIL:-admin@example.com}"
     
     # Generate admin password if not set
     if [[ -z "${WP_ADMIN_PASSWORD:-}" ]]; then
@@ -149,7 +154,7 @@ validate_database() {
 
     log_info "Validating database connection..."
 
-    if ! mysql -h "$DB_HOST" -u "$DB_USER" -p"$DB_PASSWORD" -e "SELECT 1;" &>/dev/null; then
+    if ! MYSQL_PWD="$DB_PASSWORD" mysql -h "$DB_HOST" -u "$DB_USER" -e "SELECT 1;" &>/dev/null; then
         log_error "Cannot connect to database with provided credentials"
         log_error "Host: $DB_HOST, User: $DB_USER"
         exit 1
@@ -318,9 +323,20 @@ create_ddev_config() {
 
 create_database() {
     log_info "Creating database: $DB_NAME"
+    # db reset wipes the DB: never do that to one that already holds tables
+    # (a re-install, or another site whose dir name maps to the same DB name)
+    # without asking. No terminal -> refuse.
+    local n
+    n="$($WP_CLI_PATH db tables --all-tables 2>/dev/null | wc -l)" || n=0
+    if [[ "$n" -gt 0 ]]; then
+        log_warning "Database '$DB_NAME' already has $n table(s) - installing will WIPE it"
+        local reply=""
+        gp_have_tty && read -r -p "Wipe database '$DB_NAME'? [y/N] " reply </dev/tty >/dev/tty 2>&1
+        [[ "$reply" =~ ^[Yy]$ ]] || { log_error "Aborted: database '$DB_NAME' left untouched (use -N to pick another name)"; exit 1; }
+    fi
     $WP_CLI_PATH db reset --yes || {
         log_warning "Database reset failed, creating new database"
-        mysql -h "$DB_HOST" -u "$DB_USER" -p"$DB_PASSWORD" -e "DROP DATABASE IF EXISTS \`$DB_NAME\`; CREATE DATABASE \`$DB_NAME\`;"
+        MYSQL_PWD="$DB_PASSWORD" mysql -h "$DB_HOST" -u "$DB_USER" -e "DROP DATABASE IF EXISTS \`$DB_NAME\`; CREATE DATABASE \`$DB_NAME\`;"
     }
     log_success "Database created: $DB_NAME"
 }
@@ -360,7 +376,7 @@ install_wordpress() {
 
 # git clone fetches every branch but only creates a local one for the default
 # branch. Create a local tracking branch for each remaining remote branch, so
-# `webwerk get branch -l` / `set branch` see them without an extra checkout.
+# `ww get branch -l` / `set branch` see them without an extra checkout.
 # $1 = repository directory
 track_all_branches() {
     local repo_dir="$1"
@@ -383,6 +399,90 @@ track_all_branches() {
     done < <(git -C "$repo_dir" for-each-ref --format='%(refname:lstrip=3)' 'refs/remotes/origin/**')
 
     log_success "$created additional branch(es) available locally"
+}
+
+# Activate the site theme. With THEME_NAME set, activate that theme directly;
+# otherwise auto-detect: try the agency theme "webwerk", then the site dir name,
+# then the dir name with a trailing -suffix stripped (e.g. acme-relaunch -> acme).
+# If nothing matches and we're interactive (not batch), prompt to pick one of the
+# installed themes. Best-effort: a miss only warns, it never fails the install.
+activate_site_theme() {
+    local explicit="${THEME_NAME:-}"
+
+    if [[ -n "$explicit" ]]; then
+        log_info "Activating theme: $explicit"
+        if ${WP_CLI_PATH} theme activate "$explicit" 2>/dev/null; then
+            log_success "Theme activated: $explicit"
+            return 0
+        fi
+        log_warning "Could not activate theme: $explicit"
+        return 1
+    fi
+
+    local dir candidates name installed
+    dir="$(basename "$PWD")"
+    candidates=("webwerk" "$dir")
+    [[ "$dir" == *-* ]] && candidates+=("${dir%-*}")
+
+    installed="$(${WP_CLI_PATH} theme list --field=name 2>/dev/null || true)"
+    if [[ -z "$installed" ]]; then
+        log_warning "Could not list themes; skipping theme activation"
+        return 1
+    fi
+
+    for name in "${candidates[@]}"; do
+        if grep -qxF "$name" <<<"$installed"; then
+            log_info "Activating theme: $name (auto-detected)"
+            if ${WP_CLI_PATH} theme activate "$name" 2>/dev/null; then
+                log_success "Theme activated: $name"
+                return 0
+            fi
+            log_warning "Found but could not activate theme: $name"
+            return 1
+        fi
+    done
+
+    # Nothing matched. If interactive (and not a batch install), let the user pick
+    # from the installed themes. stdout may be piped to the progress bar, so do the
+    # menu/prompt over /dev/tty.
+    if [[ "${WEBWERK_BATCH:-0}" != "1" ]] && [[ -t 0 ]]; then
+        local themes choice idx target i
+        mapfile -t themes <<<"$installed"
+        {
+            echo ""
+            echo "No matching theme (tried: ${candidates[*]}). Installed themes:"
+            for (( i=0; i<${#themes[@]}; i++ )); do
+                printf '  %d) %s\n' "$((i+1))" "${themes[i]}"
+            done
+            printf 'Activate which theme? (number/name, or Enter to skip): '
+        } >/dev/tty
+        IFS= read -r choice </dev/tty || choice=""
+        if [[ -z "$choice" ]]; then
+            log_warning "No theme selected; active theme unchanged"
+            return 1
+        fi
+        if [[ "$choice" =~ ^[0-9]+$ ]]; then
+            idx=$(( choice - 1 ))
+            if (( idx >= 0 && idx < ${#themes[@]} )); then
+                target="${themes[idx]}"
+            else
+                log_warning "Invalid number: $choice; active theme unchanged"
+                return 1
+            fi
+        else
+            target="$choice"
+        fi
+        log_info "Activating theme: $target (selected)"
+        if ${WP_CLI_PATH} theme activate "$target" 2>/dev/null; then
+            log_success "Theme activated: $target"
+            return 0
+        fi
+        log_warning "Could not activate theme: $target"
+        return 1
+    fi
+
+    log_warning "No matching theme installed (tried: ${candidates[*]}); active theme unchanged"
+    return 1
 }
 
 clone_repository() {
@@ -412,6 +512,8 @@ clone_repository() {
         else
             log_info "Skipping plugin activation (--no-activate)"
         fi
+
+        if [[ "${ACTIVATE_THEME:-false}" == "true" ]]; then activate_site_theme || true; fi
     else
         log_error "Failed to clone repository: $REPO_URL"
         return 1
@@ -647,13 +749,13 @@ WordPress Local Installation Script v2.0
 =========================================
 
 USAGE:
-  webwerk install [local|bare|ddev] [OPTIONS]
-  webwerk install -h    (this help)
+  ww install [local|bare|ddev] [OPTIONS]
+  ww install -h    (this help)
 
 TLDR:
-  webwerk install                         # local install (default)
-  webwerk install ddev -G arbeit          # DDEV install with the 'arbeit' git profile
-  webwerk install bare                    # bare install without repo
+  ww install                         # local install (default)
+  ww install ddev -G arbeit          # DDEV install with the 'arbeit' git profile
+  ww install bare                    # bare install without repo
 
   Direct call (advanced):
     $0 [local|bare|ddev] [OPTIONS]
@@ -695,9 +797,9 @@ GIT OPTIONS:
                         user, the host and the protocol; nothing is hardcoded.
                         Without -G the default profile (GIT_PROFILE) is used;
                         with no profiles at all you are asked to create one.
-                          webwerk get profiles            list them
-                          webwerk set profile add         add one
-                          webwerk set profile edit NAME   change one
+                          ww get profiles            list them
+                          ww set profile add         add one
+                          ww set profile edit NAME   change one
   -r, --repo-url=URL    Full repository URL - bypasses profiles for one clone
   -B, --all-branches    Create a local branch for every remote branch, not just
                         the default one (e.g. live, staging); stays on the
@@ -718,11 +820,11 @@ OTHER OPTIONS:
   --help                Show this help message
 
 EXAMPLES:
-    webwerk install --wp-title="My Site"
-    webwerk install local --wp-title="My Site"
-    webwerk install ddev -G arbeit
-    webwerk install ddev -n                        # Use nip.io (no admin rights needed)
-    webwerk install bare --db-host=127.0.0.1
+    ww install --wp-title="My Site"
+    ww install local --wp-title="My Site"
+    ww install ddev -G arbeit
+    ww install ddev -n                        # Use nip.io (no admin rights needed)
+    ww install bare --db-host=127.0.0.1
 
 CONFIGURATION FILES:
   .env          Environment variables (optional)
@@ -836,8 +938,8 @@ parse_arguments() {
                 ;;
             --git-user=*|--git-protocol=*)
                 log_error "${1%%=*} was replaced by git profiles"
-                log_error "Use: webwerk set profile add|edit NAME   (user, host and protocol live there)"
-                log_error "Then: webwerk install -G NAME   (or -r URL for a one-off clone)"
+                log_error "Use: ww set profile add|edit NAME   (user, host and protocol live there)"
+                log_error "Then: ww install -G NAME   (or -r URL for a one-off clone)"
                 exit 1
                 ;;
             --git-profile=*|--git-host=*)
@@ -903,8 +1005,8 @@ parse_arguments() {
             -r) [[ -z "${2:-}" ]] && { log_error "-r requires an argument"; exit 1; }; REPO_URL="$2"; skip_next=true ;;
             -g|-p)
                 log_error "$1 was replaced by git profiles (user, host and protocol live there)"
-                log_error "Use: webwerk set profile add|edit NAME, then: webwerk install -G NAME"
-                log_error "Or bypass profiles for one clone: webwerk install -r URL"
+                log_error "Use: ww set profile add|edit NAME, then: ww install -G NAME"
+                log_error "Or bypass profiles for one clone: ww install -r URL"
                 exit 1 ;;
             -H) [[ -z "${2:-}" ]] && { log_error "-H requires an argument"; exit 1; }; DB_HOST="$2"; skip_next=true ;;
             -U) [[ -z "${2:-}" ]] && { log_error "-U requires an argument"; exit 1; }; DB_USER="$2"; skip_next=true ;;
@@ -974,14 +1076,6 @@ main() {
         source "${SCRIPT_DIR}/../utils/wphelpfunctions.sh" || true
     else
         log_error "Required file wphelpfunctions.sh not found in ${SCRIPT_DIR}/../utils/"
-        exit 1
-    fi
-    
-    if [[ -f "${SCRIPT_DIR}/wpfunctionsinstall.sh" ]]; then
-        # shellcheck source=./wpfunctionsinstall.sh
-        source "${SCRIPT_DIR}/wpfunctionsinstall.sh"
-    else
-        log_error "Required file wpfunctionsinstall.sh not found in $SCRIPT_DIR"
         exit 1
     fi
     

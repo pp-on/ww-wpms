@@ -10,7 +10,7 @@ This is the **Webwerk WordPress Management Suite v2.0** - a comprehensive collec
 
 ### Core Components
 
-- **`webwerk`** - Main dispatcher script that orchestrates all operations
+- **`ww`** (alias `webwerk`) - Main dispatcher script that orchestrates all operations
 - **`scripts/`** - Modular script collection organized by function:
   - `install/` - WordPress installation scripts
   - `update/` - Update management scripts  
@@ -20,16 +20,16 @@ This is the **Webwerk WordPress Management Suite v2.0** - a comprehensive collec
 
 ### Key Scripts
 
-- **`webwerk:1`** - Main entry point with command routing and configuration loading
+- **`ww:1`** - Main entry point with command routing and configuration loading
 - **`scripts/utils/wphelpfunctions.sh:1`** - Core utility library with 850+ lines of shared functions
 - **`scripts/install/wplocalinstall.sh:1`** - WordPress installation engine
 - **`scripts/update/wpupdate.sh`** - Update management system
 - **`scripts/set/wpset.sh`** - Site modification tools (writes)
-- **`scripts/get/wpget.sh`** - Read-only retrieval: `webwerk get plugins|plugin|themes|core|status|brief|remote|branch|url|license|db|profiles` (`get plugin NAME` finds which sites have a plugin whose slug or human title matches NAME; `get branch` lists wp-content branches; `-l` local / `-r` remote / both; it refreshes the remote refs first (`git fetch --prune`, `--no-fetch` opts out) so branches created on origin after the clone are listed — that touches only `refs/remotes`, creating a local branch stays `set branch add`; `get license` shows per-site ACF/WP-Migrate/Akeeba applied-status, `-x`/`--values` also reveals the configured keys). Reads live here only; the old `set` read flags (`-C`/`-B`/`-e`/`-O`/`-l`/`-g`) and `set plugin list` were removed. (`set -T NUM|NAME` still activates a theme.)
+- **`scripts/get/wpget.sh`** - Read-only retrieval: `ww get plugins|plugin|themes|core|status|brief|remote|branch|url|license|db|profiles` (`get plugin NAME` finds which sites have a plugin whose slug or human title matches NAME; `get branch` lists wp-content branches; `-l` local / `-r` remote / both; it refreshes the remote refs first (`git fetch --prune`, `--no-fetch` opts out) so branches created on origin after the clone are listed — that touches only `refs/remotes`, creating a local branch stays `set branch add`; `get license` shows per-site ACF/WP-Migrate/Akeeba applied-status, `-x`/`--values` also reveals the configured keys). Reads live here only; the old `set` read flags (`-C`/`-B`/`-e`/`-O`/`-l`/`-g`) and `set plugin list` were removed. (`set -T NUM|NAME` still activates a theme.)
 
 ## Command Grammar
 
-The CLI is **verb-first**: `webwerk VERB [MODE] [WHAT] [OPTIONS]`.
+The CLI is **verb-first**: `ww VERB [MODE] [WHAT] [OPTIONS]`.
 
 - **VERB** = `install | update | set | get | remove | doctor` — the action/intent.
 - **MODE** = `local (default) | bare | ddev` — where it runs. `bare` is install-only;
@@ -73,8 +73,8 @@ The CLI is **verb-first**: `webwerk VERB [MODE] [WHAT] [OPTIONS]`.
   `set` hoists config/selection flags (`-d`/`-w`/`-s`/`-a`/`-A`) to the front in
   `main()`, so they may appear anywhere on the line — even after a WHAT action.)
 - Verbs and modes accept any unambiguous prefix abbreviation (`i/u/m/g/r/s`,
-  `l/b/d`). A bare `help` word works at any level: `webwerk help`, `webwerk <verb> help`,
-  and `webwerk get <what> help` (per-target help).
+  `l/b/d`). A bare `help` word works at any level: `ww help`, `ww <verb> help`,
+  and `ww get <what> help` (per-target help).
 
 ### Why verb-first (and not wp-cli's noun-first)
 
@@ -101,11 +101,11 @@ Configuration is loaded hierarchically: environment variables → `.env` → `~/
 
 ### System Installation
 ```bash
-# Install webwerk for system-wide access
+# Install ww (plus the old name webwerk as an alias)
 ./install.sh
 
 # Verify installation
-webwerk doctor
+ww doctor
 ```
 
 ## Common Commands
@@ -114,60 +114,60 @@ webwerk doctor
 
 ```bash
 # Full installation with repository cloning
-./webwerk install local --wp-title="Accessible Website"
+./ww install local --wp-title="Accessible Website"
 
 # Minimal WordPress-only installation
-./webwerk install bare --wp-title="Simple Site"
+./ww install bare --wp-title="Simple Site"
 
 # DDEV containerized development
-./webwerk install ddev --wp-title="DDEV Site"
+./ww install ddev --wp-title="DDEV Site"
 
 # Install shows a single-line phase progress bar by default on a TTY;
 # use -v/--verbose (or pipe the output) for the full log
-./webwerk install local --wp-title="Site" -v
+./ww install local --wp-title="Site" -v
 
 # Batch install into every empty subdirectory of the current dir
 # (dir name = site/repo name; non-empty dirs skipped). -a prompts per dir.
-cd ~/www/repos/netcup && ./webwerk install -A -G arbeit
+cd ~/www/repos/netcup && ./ww install -A -G arbeit
 
 # Activate the site theme after cloning: -T/--theme auto-detects
 # (webwerk -> dir name -> dir name minus trailing -suffix), or --theme=NAME.
 # No match + interactive (non-batch) -> prompts to pick an installed theme.
-./webwerk install -G arbeit -T
+./ww install -G arbeit -T
 ```
 
 ### Updates and Management
 
 ```bash
 # Update all sites
-./webwerk update --all-sites
+./ww update --all-sites
 
 # Update specific sites with git commits
-./webwerk update --sites=site1,site2 --git --summary
+./ww update --sites=site1,site2 --git --summary
 
 # Enable debug mode
-./webwerk set --sites=mysite --enable-debug
+./ww set --sites=mysite --enable-debug
 
 # Setup license keys
-./webwerk set --sites=mysite --setup-acf-license
+./ww set --sites=mysite --setup-acf-license
 
 # Status overviews (read-only; live under `get`, add -s site1,site2 to scope)
-./webwerk get status   # full per-site status (core, plugins, themes)
-./webwerk get brief    # brief status; --errors = only errors, --outdated = only outdated
-./webwerk get remote   # wp-content remote URL(s) (add fetch/push to see just one)
+./ww get status   # full per-site status (core, plugins, themes)
+./ww get brief    # brief status; --errors = only errors, --outdated = only outdated
+./ww get remote   # wp-content remote URL(s) (add fetch/push to see just one)
 
-# Modify a DDEV site (local is default): webwerk set [local|ddev]
-./webwerk set ddev -x on
+# Modify a DDEV site (local is default): ww set [local|ddev]
+./ww set ddev -x on
 ```
 
 ### System Status
 
 ```bash
 # Check system configuration and script availability
-./webwerk doctor
+./ww doctor
 
 # View help and available commands
-./webwerk --help
+./ww --help
 ```
 
 ## Development Workflow
@@ -180,7 +180,7 @@ The suite automatically detects:
 - Git Bash on Windows
 
 ### Key Functions (wphelpfunctions.sh)
-- **Site Discovery**: `searchwp()`, `process_sites()` - WordPress installation detection
+- **Site Discovery**: `process_sites()` - WordPress installation detection
 - **Interactive `-s` picker**: `select_sites_interactive()` (wphelpfunctions.sh, exported) - bare `-s` (no value) lists sites numbered and reads a name/number selection; prints the chosen names as CSV on stdout (list+prompt to /dev/tty). Wired into every `-s` handler: `update`/`set`/`get`/`doctor sites`/`remove`. `-s name,name` stays direct (no prompt)
 - **Plugin Management**: `wp_update()`, `copy_plugins()`, `install_plugins()`
 - **License Management**: `wp_setup_all_licenses()`, `wp_key_acf_pro()`, `wp_key_migrate()`
@@ -189,8 +189,8 @@ The suite automatically detects:
 - **SEO Management**: `wp_block_se()`, `wp_enable_se()` - Search engine indexing control
 - **Git Integration**: `update_repo()`, `git_wp()` - Repository synchronization
 - **Status Overviews (wpget.sh)**: `get_status()` (`get status`), `get_brief()` (`get brief` + `--errors`/`--outdated`), `get_remote()` (`get remote [fetch|push]`) - per-site core/plugin/theme status and wp-content remote URL(s); honor `-s` or scan the base dir. `-a` pauses between sites (`maybe_pause()`, TTY only, `x` quits); `-A`/default stream
-- **Install Progress (webwerk)**: `render_install_progress()` + `run_install()` - single-line phase progress bar shown by default on a TTY; `-v`/`--verbose` (or piped output) falls back to the full log
-- **Batch Install (webwerk)**: `run_install_batch()` - `install -A`/`-a` install into each empty immediate subdirectory of the current dir (dir name = site/repo name); non-empty dirs skipped, never overwritten. Most long install options also have short aliases (`-H`/`-U`/`-P`/`-N`, `-u`/`-t`/`-e`, `-r`/`-g`/`-p`, `-w`/`-d`, `-X`/`-m`/`-s`)
+- **Install Progress (ww)**: `render_install_progress()` + `run_install()` - single-line phase progress bar shown by default on a TTY; `-v`/`--verbose` (or piped output) falls back to the full log
+- **Batch Install (ww)**: `run_install_batch()` - `install -A`/`-a` install into each empty immediate subdirectory of the current dir (dir name = site/repo name); non-empty dirs skipped, never overwritten. Most long install options also have short aliases (`-H`/`-U`/`-P`/`-N`, `-u`/`-t`/`-e`, `-r`/`-g`/`-p`, `-w`/`-d`, `-X`/`-m`/`-s`)
 
 ### Configuration Variables
 Essential variables defined in `.env`:
@@ -225,13 +225,13 @@ Test all installation modes before making changes:
 
 ```bash
 # Test each mode
-./webwerk install local --wp-title="Test Full"
-./webwerk install bare --wp-title="Test Minimal"
-./webwerk install ddev --wp-title="Test DDEV"
+./ww install local --wp-title="Test Full"
+./ww install bare --wp-title="Test Minimal"
+./ww install ddev --wp-title="Test DDEV"
 
 # Test update functionality
-./webwerk update --sites=testsite
+./ww update --sites=testsite
 
 # Test management features
-./webwerk set --sites=testsite --enable-debug
+./ww set --sites=testsite --enable-debug
 ```

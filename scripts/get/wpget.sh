@@ -6,7 +6,7 @@
 # Description: Read-only retrieval/query for existing WordPress sites.
 #   This is the "get" half of the read/write split: it only reads from sites
 #   (list plugins/themes/core, site URLs, db queries). Anything that *changes*
-#   a site lives in `webwerk set`.
+#   a site lives in `ww set`.
 # License: MIT
 #
 
@@ -129,7 +129,7 @@ get_plugins() {
 get_plugin() {
     local needle="${1:-}"
     if [[ -z "$needle" ]]; then
-        log_error "Usage: webwerk get plugin NAME [-s sites | -a]"
+        log_error "Usage: ww get plugin NAME [-s sites | -a]"
         exit 1
     fi
     collect_site_dirs
@@ -278,7 +278,7 @@ get_status() {
 get_db() {
     local sql="${1:-}"
     if [[ -z "$sql" ]]; then
-        log_error "Usage: webwerk get db \"SQL\" [-s sites]"
+        log_error "Usage: ww get db \"SQL\" [-s sites]"
         exit 1
     fi
     if ! [[ "$sql" =~ ^[[:space:]]*([Ss][Ee][Ll][Ee][Cc][Tt]|[Ss][Hh][Oo][Ww]|[Dd][Ee][Ss][Cc]|[Ee][Xx][Pp][Ll][Aa][Ii][Nn])[[:space:]] ]]; then
@@ -446,13 +446,13 @@ show_help() {
         plugins|themes)
             local one="${topic%s}"   # plugins -> plugin
             cat <<EOF
-webwerk get $topic — list ${topic} per site
+ww get $topic — list ${topic} per site
 
 Lists every $one (name, status, version, available update) for each selected
 site. Read-only.
 
 Usage:
-  webwerk get $topic [-s sites | -a] [--format FORMAT]
+  ww get $topic [-s sites | -a] [--format FORMAT]
 
 Options:
   -s, --sites SITES    Comma-separated site names under the base dir
@@ -461,14 +461,14 @@ Options:
   --format FORMAT      table (default) | csv | json | count | yaml
 
 Examples:
-  webwerk get $topic
-  webwerk get $topic -s acme
-  webwerk get $topic --format count
+  ww get $topic
+  ww get $topic -s acme
+  ww get $topic --format count
 EOF
             ;;
         plugin)
             cat <<EOF
-webwerk get plugin — find which sites have a plugin
+ww get plugin — find which sites have a plugin
 
 Searches each selected site for a plugin whose slug OR human title contains
 NAME (case-insensitive substring), so 'anti-spam' finds the plugin with slug
@@ -478,45 +478,45 @@ Only sites with a match are printed, with the plugin's status, version and
 available update. Read-only.
 
 Usage:
-  webwerk get plugin NAME [-s sites | -a]
+  ww get plugin NAME [-s sites | -a]
 
 Examples:
-  webwerk get plugin woocommerce -s acme
-  webwerk get plugin anti-spam
-  webwerk get plugin acf -a
+  ww get plugin woocommerce -s acme
+  ww get plugin anti-spam
+  ww get plugin acf -a
 EOF
             ;;
         core)
             cat <<EOF
-webwerk get core — WordPress core version per site
+ww get core — WordPress core version per site
 
 Shows each site's core version and whether an update is available. Broken or
 uninstalled sites are flagged. Read-only.
 
 Usage:
-  webwerk get core [-s sites | -a]
+  ww get core [-s sites | -a]
 EOF
             ;;
         status)
             cat <<EOF
-webwerk get status — full per-site status
+ww get status — full per-site status
 
 Per site: core version (+ available update), then the full plugin and theme
 lists. The verbose view; use 'get brief' for a condensed one. Read-only.
 
 Usage:
-  webwerk get status [-s sites | -a]
+  ww get status [-s sites | -a]
 EOF
             ;;
         brief)
             cat <<EOF
-webwerk get brief — condensed per-site overview
+ww get brief — condensed per-site overview
 
 Per site: core version plus plugin/theme totals and how many can be updated.
 Broken installs (and DB-installed sites with an empty wp-content) are flagged.
 
 Usage:
-  webwerk get brief [-s sites | -a] [--errors | --outdated]
+  ww get brief [-s sites | -a] [--errors | --outdated]
 
 Options:
   --errors     Only sites that are broken
@@ -525,19 +525,19 @@ EOF
             ;;
         remote)
             cat <<EOF
-webwerk get remote — remote URL(s) of each site's wp-content repo
+ww get remote — remote URL(s) of each site's wp-content repo
 
 Per site: each remote's URL (fetch/push shown together, or separately when
 they differ). Add 'fetch' or 'push' to show only that one. Sites whose
 wp-content is not a git repo are noted. Read-only.
 
 Usage:
-  webwerk get remote [fetch|push] [-s sites | -a]
+  ww get remote [fetch|push] [-s sites | -a]
 EOF
             ;;
         profiles|profile)
             cat <<EOF
-webwerk get profiles - list the git profiles
+ww get profiles - list the git profiles
 
 A profile names a git account: git user/organisation, host and protocol. It is
 the only source of clone URLs - nothing about the account is hardcoded.
@@ -547,15 +547,15 @@ used when install runs without -G) is marked with *.
 
 Profiles are stored in the .env in use (project .env, else ~/.env), so they are
 yours and are not part of the ww-wpms repository. Read-only; to change them:
-  webwerk set profile add|edit|rm|default
+  ww set profile add|edit|rm|default
 
 Usage:
-  webwerk get profiles
+  ww get profiles
 EOF
             ;;
         branch)
             cat <<EOF
-webwerk get branch — list branches in each site's wp-content repo
+ww get branch — list branches in each site's wp-content repo
 
 Per site, lists the branches in wp-content. With no flag both local and remote
 branches are shown; -l restricts to local, -r to remote. Read-only.
@@ -565,47 +565,47 @@ created on origin after your clone do show up. That only updates refs/remotes �
 no local branch, no working tree, no site state is touched. --no-fetch skips it
 (and -l never fetches, since local branches need no remote data).
 
-To work on one of those branches, use 'webwerk set branch NAME' (or
-'set branch all' to bring them all in); to merge, 'webwerk set branch merge [NAME]'.
+To work on one of those branches, use 'ww set branch NAME' (or
+'set branch all' to bring them all in); to merge, 'ww set branch merge [NAME]'.
 
 Usage:
-  webwerk get branch [-l | -r] [--no-fetch] [-s sites | -a]
+  ww get branch [-l | -r] [--no-fetch] [-s sites | -a]
 EOF
             ;;
         url)
             cat <<EOF
-webwerk get url — site URLs per site
+ww get url — site URLs per site
 
 Shows the 'siteurl' and 'home' options for each selected site. Read-only.
 
 Usage:
-  webwerk get url [-s sites | -a]
+  ww get url [-s sites | -a]
 EOF
             ;;
         license)
             cat <<EOF
-webwerk get license — per-site license applied-status
+ww get license — per-site license applied-status
 
 Per site: is ACF Pro / WP Migrate DB Pro / Akeeba applied? -x/--values also
 prints the configured keys from ~/.keys/.env. Read-only. To apply a license,
-use 'webwerk set site license <acf|wpmdb|akeeba|all>'.
+use 'ww set site license <acf|wpmdb|akeeba|all>'.
 
 Usage:
-  webwerk get license [-x] [-s sites | -a]
+  ww get license [-x] [-s sites | -a]
 EOF
             ;;
         db)
             cat <<EOF
-webwerk get db — run a read query per site
+ww get db — run a read query per site
 
 Runs the given SQL on each selected site's database. 'get' is read-only by
 intent, so a non-SELECT/SHOW/DESCRIBE/EXPLAIN statement warns but still runs.
 
 Usage:
-  webwerk get db "SQL" [-s sites | -a]
+  ww get db "SQL" [-s sites | -a]
 
 Example:
-  webwerk get db "SELECT post_title FROM wp_posts LIMIT 5" -s acme
+  ww get db "SELECT post_title FROM wp_posts LIMIT 5" -s acme
 EOF
             ;;
         *)
@@ -613,11 +613,11 @@ EOF
 $SCRIPT_NAME v$SCRIPT_VERSION
 
 Read-only retrieval/query for existing WordPress sites. (For changes, use
-\`webwerk set\`.)
+\`ww set\`.)
 
 Usage:
-  webwerk get <what> [OPTIONS]
-  webwerk get <what> help     Show help for a single target
+  ww get <what> [OPTIONS]
+  ww get <what> help     Show help for a single target
 
 WHAT:
   plugins              List plugins per site
@@ -645,12 +645,12 @@ OPTIONS:
   -h, --help           Show this help
 
 EXAMPLES:
-  webwerk get plugins
-  webwerk get plugin woocommerce -a
-  webwerk get plugins -s acme --format json
-  webwerk get brief --outdated
-  webwerk get url -a
-  webwerk get db "SELECT post_title FROM wp_posts LIMIT 5" -s acme
+  ww get plugins
+  ww get plugin woocommerce -a
+  ww get plugins -s acme --format json
+  ww get brief --outdated
+  ww get url -a
+  ww get db "SELECT post_title FROM wp_posts LIMIT 5" -s acme
 EOF
             ;;
     esac

@@ -50,7 +50,7 @@ _webwerk() {
     _webwerk_profiles() {
         local f="${WEBWERK_ENV_FILE:-}" bin
         if [[ -z "$f" ]]; then
-            bin="$(command -v webwerk 2>/dev/null)"
+            bin="$(command -v ww 2>/dev/null)"
             [[ -n "$bin" ]] && f="$(dirname "$(readlink -f "$bin")")/.env"
             [[ -f "$f" ]] || f="$HOME/.env"
         fi
@@ -192,7 +192,7 @@ _webwerk() {
                 -R|--search-replace) return 0 ;;
                 --git) COMPREPLY=( $(compgen -W 'pull log' -- "$cur") ); return 0 ;;
                 -x|--wp-debug) COMPREPLY=( $(compgen -W 'on off' -- "$cur") ); return 0 ;;
-                theme) COMPREPLY=( $(compgen -W 'webwerk help' -- "$cur") ); return 0 ;;
+                theme) COMPREPLY=( $(compgen -W 'ww help' -- "$cur") ); return 0 ;;
                 plugin) COMPREPLY=( $(compgen -W 'install copy update activate deactivate remove help' -- "$cur") ); return 0 ;;
                 site) COMPREPLY=( $(compgen -W 'license remote url help' -- "$cur") ); return 0 ;;
                 license) COMPREPLY=( $(compgen -W 'acf wpmdb akeeba all' -- "$cur") ); return 0 ;;
@@ -307,4 +307,4 @@ _webwerk() {
     esac
 }
 
-complete -F _webwerk webwerk
+complete -F _webwerk ww webwerk

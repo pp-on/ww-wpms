@@ -32,7 +32,7 @@ Läuft unter Linux, WSL2 und macOS.
 git clone https://github.com/webwerk/ww-wpms.git
 cd ww-wpms
 sudo ./install.sh        # installiert nach /usr/local/bin + Shell-Completions
-webwerk doctor           # Einrichtung prüfen
+ww doctor           # Einrichtung prüfen
 ```
 
 Completions für **fish**, **bash** und **zsh** liegen in `completions/` und werden
@@ -52,11 +52,11 @@ Protokoll**. Profile sind die einzige Quelle für Klon-URLs — kein Git-Konto i
 irgendwo fest eingebaut.
 
 ```bash
-webwerk get profiles              # auflisten
-webwerk set profile add           # fragt nach Name, Benutzer, Host, Protokoll
-webwerk set profile edit NAME     # ändern (aktuelle Werte als Vorgabe)
-webwerk set profile rm NAME       # entfernen
-webwerk set profile default NAME  # gilt, wenn install ohne -G läuft
+ww get profiles              # auflisten
+ww set profile add           # fragt nach Name, Benutzer, Host, Protokoll
+ww set profile edit NAME     # ändern (aktuelle Werte als Vorgabe)
+ww set profile rm NAME       # entfernen
+ww set profile default NAME  # gilt, wenn install ohne -G läuft
 ```
 
 Gespeichert wird in der genutzten `.env` (Projekt-`.env`, sonst `~/.env`) als
@@ -74,7 +74,7 @@ Hostname und Schlüssel stehen:
 Auswahl pro Installation mit `-G NAME`, ohne `-G` gilt das Standardprofil:
 
 ```bash
-webwerk install -G privat
+ww install -G privat
 ```
 
 **Noch kein Profil?** Die Installation fragt die vier Werte ab und schreibt das
@@ -92,7 +92,7 @@ schreibt den Wert in die `.env`.
 
 ## Befehlsgrammatik
 
-Verb-zuerst: `webwerk VERB [MODUS] [WAS] [OPTIONEN]`
+Verb-zuerst: `ww VERB [MODUS] [WAS] [OPTIONEN]`
 
 - **VERB** = `install | update | set | get | remove | doctor`
 - **MODUS** = `local (Standard) | bare | ddev` — `ddev` ist ein reines Modus-Wort
@@ -100,7 +100,7 @@ Verb-zuerst: `webwerk VERB [MODUS] [WAS] [OPTIONEN]`
 - Verben und Modi akzeptieren eindeutige Abkürzungen:
   `i`→install, `u`→update, `s`→set, `g`→get, `r`→remove, `doc`→doctor;
   `l`→local, `b`→bare, `d`→ddev
-- `webwerk help`, `webwerk <verb> help` und z. B. `webwerk get themes help` gehen überall
+- `ww help`, `ww <verb> help` und z. B. `ww get themes help` gehen überall
 
 ### Aufteilung nach Aufgabe
 
@@ -117,41 +117,41 @@ Verb-zuerst: `webwerk VERB [MODUS] [WAS] [OPTIONEN]`
 
 ```bash
 # Installation (local ist Standard)
-webwerk install --wp-title="Barrierefreie Website"
-webwerk install ddev                      # im DDEV-Container
-webwerk install -A -G arbeit              # Batch: in jedes leere Unterverzeichnis
-webwerk install -G arbeit -B              # alle Branches lokal anlegen, nicht nur main
+ww install --wp-title="Barrierefreie Website"
+ww install ddev                      # im DDEV-Container
+ww install -A -G arbeit              # Batch: in jedes leere Unterverzeichnis
+ww install -G arbeit -B              # alle Branches lokal anlegen, nicht nur main
 
 # Updates
-webwerk update -a                         # alle Seiten, Pause nach jeder (x = Abbruch)
-webwerk update -A                         # alle Seiten, ohne Pause/Rückfragen (= -ay)
-webwerk update plugins -A                 # nur Plugins
-webwerk update -ASp                       # ein Sammel-Commit + Push (nur mit -p)
+ww update -a                         # alle Seiten, Pause nach jeder (x = Abbruch)
+ww update -A                         # alle Seiten, ohne Pause/Rückfragen (= -ay)
+ww update plugins -A                 # nur Plugins
+ww update -ASp                       # ein Sammel-Commit + Push (nur mit -p)
 
 # Lesen (ändert nichts)
-webwerk get brief                         # kurzer Überblick je Seite
-webwerk get brief --outdated              # nur Seiten mit verfügbaren Updates
-webwerk get plugins                       # Plugin-Liste je Seite
-webwerk get branch                        # Branches je wp-content-Repo (-l lokal / -r remote);
+ww get brief                         # kurzer Überblick je Seite
+ww get brief --outdated              # nur Seiten mit verfügbaren Updates
+ww get plugins                       # Plugin-Liste je Seite
+ww get branch                        # Branches je wp-content-Repo (-l lokal / -r remote);
                                           # holt vorher die Remote-Refs, zeigt also auch
                                           # Branches, die nach dem Klonen entstanden sind
-webwerk get status -a                     # ausführlich, Seite für Seite (Pause dazwischen)
+ww get status -a                     # ausführlich, Seite für Seite (Pause dazwischen)
 
 # Ändern
-webwerk set -s meineseite -x on           # Debug-Modus einschalten
-webwerk set plugin update all             # Plugins aktualisieren
-webwerk set branch live                   # ein Befehl: fetch + anlegen (folgt origin/live,
+ww set -s meineseite -x on           # Debug-Modus einschalten
+ww set plugin update all             # Plugins aktualisieren
+ww set branch live                   # ein Befehl: fetch + anlegen (folgt origin/live,
                                           # wenn dort vorhanden) + hinwechseln + push -u origin
-webwerk set branch live no-push           # dasselbe, aber nur lokal
-webwerk set branch all                    # alle Remote-Branches lokal anlegen (kein Wechsel)
-webwerk set branch rename relaunch        # aktuellen Branch umbenennen + neuen Namen pushen
+ww set branch live no-push           # dasselbe, aber nur lokal
+ww set branch all                    # alle Remote-Branches lokal anlegen (kein Wechsel)
+ww set branch rename relaunch        # aktuellen Branch umbenennen + neuen Namen pushen
 
 # Diagnose
-webwerk doctor                            # = doctor config: Tool-Einrichtung prüfen
-webwerk doctor sites                      # je Seite OK/ERR (installiert? DB erreichbar?)
+ww doctor                            # = doctor config: Tool-Einrichtung prüfen
+ww doctor sites                      # je Seite OK/ERR (installiert? DB erreichbar?)
 
 # Löschen (destruktiv)
-webwerk remove -s meineseite
+ww remove -s meineseite
 ```
 
 ### Seitenauswahl (`-s`)
@@ -161,7 +161,7 @@ webwerk remove -s meineseite
   Nummer** (`GMU,SBZ` oder `1,5`). Funktioniert bei `update`/`set`/`get`/`doctor sites`/`remove`
 - `-a` alle Seiten (mit Pause dazwischen), `-A` alle ohne Pause
 
-Die volle Optionsliste je Befehl: `webwerk <verb> -h` — oder die
+Die volle Optionsliste je Befehl: `ww <verb> -h` — oder die
 **[englische Referenz](README.en.md)**.
 
 ### Branch-Workflow
@@ -172,31 +172,31 @@ drei Verben: `install` richtet ein, `get` zeigt den Stand, `set` ändert ihn.
 ```bash
 # 1. Installieren — gleich alle Branches lokal anlegen. Ein normaler Klon legt
 #    nur den Default-Branch lokal an; live/staging gäbe es nur als origin/*.
-webwerk install -G arbeit -B
+ww install -G arbeit -B
 
 # 2. Ansehen — holt vorher von origin, zeigt also auch Branches, die nach dem
 #    Klonen entstanden sind. Legt selbst nichts an.
-webwerk get branch -s meineseite
+ww get branch -s meineseite
 
 # 3. Auf einem Branch arbeiten — ein Befehl: fetch + anlegen + hinwechseln
 #    + push -u origin
-webwerk set -s meineseite branch live             # bei origin vorhanden -> folgt origin/live
-webwerk set -s meineseite branch relaunch         # neuer Name -> vom aktuellen Branch
-webwerk set -s meineseite branch relaunch no-push # dasselbe, aber nur lokal
+ww set -s meineseite branch live             # bei origin vorhanden -> folgt origin/live
+ww set -s meineseite branch relaunch         # neuer Name -> vom aktuellen Branch
+ww set -s meineseite branch relaunch no-push # dasselbe, aber nur lokal
 
 # 4. Den Rest nachholen (ohne -B installiert oder neue Branches bei origin):
 #    kein Wechsel, kein Push — du bleibst, wo du bist.
-webwerk set -s meineseite branch all
+ww set -s meineseite branch all
 
 # 5. Umbenennen — ein Name: der Branch, auf dem die Seite gerade steht;
 #    zwei Namen: alt neu. Der neue Name wird gepusht (-u origin).
-webwerk set -s meineseite branch rename relaunch          # aktueller -> relaunch
-webwerk set -s meineseite branch rename staging preview   # staging -> preview
-webwerk set -s meineseite branch rename staging preview no-push  # nur lokal
+ww set -s meineseite branch rename relaunch          # aktueller -> relaunch
+ww set -s meineseite branch rename staging preview   # staging -> preview
+ww set -s meineseite branch rename staging preview no-push  # nur lokal
 
 # 6. Zusammenführen — pusht nie, du prüfst und pushst selbst.
-webwerk set -s meineseite branch merge            # aktueller -> live (Standardziel)
-webwerk set -A branch merge staging               # …über alle Seiten
+ww set -s meineseite branch merge            # aktueller -> live (Standardziel)
+ww set -A branch merge staging               # …über alle Seiten
 ```
 
 Sicherheitsnetze bei vielen Seiten gleichzeitig:

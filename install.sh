@@ -15,9 +15,10 @@ readonly COLOR_OFF='\e[0m'
 
 # Get script directory
 readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-readonly WEBWERK_SCRIPT="${SCRIPT_DIR}/webwerk"
+readonly WEBWERK_SCRIPT="${SCRIPT_DIR}/ww"
 readonly INSTALL_DIR="${HOME}/.local/bin"
-readonly LINK_PATH="${INSTALL_DIR}/webwerk"
+readonly LINK_PATH="${INSTALL_DIR}/ww"
+readonly ALIAS_PATH="${INSTALL_DIR}/webwerk"   # old command name, kept as an alias
 readonly DDEV_LAUNCH_SRC="${SCRIPT_DIR}/ddev/commands/host/launch"
 readonly DDEV_LAUNCH_DEST="${HOME}/.ddev/commands/host/launch"
 readonly COMPLETIONS_SRC="${SCRIPT_DIR}/completions"
@@ -56,7 +57,7 @@ install_ddev_commands() {
     log_success "Installed custom DDEV launch command (WSL xdg-open fix)"
 }
 
-# Install shell completions for webwerk and ddev-wp
+# Install shell completions for ww (and its old name webwerk) and ddev-wp
 install_completions() {
     local bash_completion_dir="${HOME}/.bash_completion.d"
     local fish_dir="${HOME}/.config/fish/completions"
@@ -65,18 +66,21 @@ install_completions() {
     # ── Fish ──────────────────────────────────────────────────────────────────
     if command -v fish >/dev/null 2>&1; then
         mkdir -p "$fish_dir"
-        for src in ddev-wp.fish webwerk.fish; do
+        for src in ddev-wp.fish ww.fish; do
             local dest="${fish_dir}/${src}"
             cp "${COMPLETIONS_SRC}/${src}" "$dest"
             log_success "Installed fish completion: $src"
         done
+        # fish autoloads by command name, so the alias needs its own file
+        echo 'complete -c webwerk -w ww' > "${fish_dir}/webwerk.fish"
     else
         log_info "Fish not found, skipping fish completions"
     fi
 
     # ── Bash ──────────────────────────────────────────────────────────────────
     mkdir -p "$bash_completion_dir"
-    for src in ddev-wp.bash webwerk.bash; do
+    rm -f "${bash_completion_dir}/webwerk.bash"   # pre-rename copy; ww.bash covers both names
+    for src in ddev-wp.bash ww.bash; do
         cp "${COMPLETIONS_SRC}/${src}" "${bash_completion_dir}/${src}"
         log_success "Installed bash completion: $src"
     done
@@ -92,8 +96,9 @@ install_completions() {
     # ── Zsh ───────────────────────────────────────────────────────────────────
     if command -v zsh >/dev/null 2>&1; then
         mkdir -p "$zsh_completion_dir"
-        cp "${COMPLETIONS_SRC}/_webwerk" "${zsh_completion_dir}/_webwerk"
-        log_success "Installed zsh completion: _webwerk"
+        rm -f "${zsh_completion_dir}/_webwerk"   # pre-rename copy; _ww covers both names
+        cp "${COMPLETIONS_SRC}/_ww" "${zsh_completion_dir}/_ww"
+        log_success "Installed zsh completion: _ww"
         # Add fpath entry to .zshrc if not already present
         local zshrc="${HOME}/.zshrc"
         if ! grep -q "zsh/completions" "$zshrc" 2>/dev/null; then
@@ -141,14 +146,14 @@ install_webwerk() {
     
     # Check if webwerk script exists
     if [[ ! -f "$WEBWERK_SCRIPT" ]]; then
-        log_error "webwerk script not found at: $WEBWERK_SCRIPT"
-        log_error "Please run this installer from the webwerk directory"
+        log_error "ww script not found at: $WEBWERK_SCRIPT"
+        log_error "Please run this installer from the repository directory"
         exit 1
     fi
     
     # Make webwerk executable
     chmod +x "$WEBWERK_SCRIPT"
-    log_info "Made webwerk script executable"
+    log_info "Made ww script executable"
     
     # Create ~/.local/bin if it doesn't exist
     if [[ ! -d "$INSTALL_DIR" ]]; then
@@ -169,6 +174,11 @@ install_webwerk() {
     # Create symbolic link
     ln -sf "$WEBWERK_SCRIPT" "$LINK_PATH"
     log_success "Created symbolic link: $LINK_PATH -> $WEBWERK_SCRIPT"
+    # old name: only replace a symlink, never a real file someone put there
+    if [[ -L "$ALIAS_PATH" || ! -e "$ALIAS_PATH" ]]; then
+        ln -sfn "$WEBWERK_SCRIPT" "$ALIAS_PATH"
+        log_info "Alias: $ALIAS_PATH -> $WEBWERK_SCRIPT (old name still works)"
+    fi
     
     # Check if ~/.local/bin is in PATH
     if [[ ":$PATH:" != *":$HOME/.local/bin:"* ]]; then
@@ -179,11 +189,11 @@ install_webwerk() {
     fi
     
     # Test installation
-    if command -v webwerk &> /dev/null; then
-        log_success "Installation successful! You can now use 'webwerk' from anywhere"
-        log_info "Try: webwerk --help"
+    if command -v ww &> /dev/null; then
+        log_success "Installation successful! You can now use 'ww' from anywhere"
+        log_info "Try: ww --help"
     else
-        log_warning "Installation completed, but 'webwerk' command not found in PATH"
+        log_warning "Installation completed, but 'ww' command not found in PATH"
         log_info "You may need to restart your terminal or update your PATH"
     fi
     
@@ -200,7 +210,7 @@ install_webwerk() {
     log_info "Don't forget to configure your environment:"
     log_info "1. Copy env.example to .env and edit your settings (if not done above)"
     log_info "2. Create ~/.keys with your license keys"
-    log_info "3. Run 'webwerk status' to verify configuration"
+    log_info "3. Run 'ww status' to verify configuration"
 }
 
 # Uninstall function
@@ -213,6 +223,7 @@ uninstall_webwerk() {
     else
         log_warning "No symbolic link found at: $LINK_PATH"
     fi
+    [[ -L "$ALIAS_PATH" ]] && rm "$ALIAS_PATH" && log_success "Removed alias: $ALIAS_PATH"
     
     log_success "Uninstallation completed"
 }
@@ -225,12 +236,12 @@ Webwerk WordPress Management Suite Installer
 Usage: $0 [COMMAND]
 
 Commands:
-  install     Install webwerk for system-wide access (default)
-  uninstall   Remove webwerk symbolic link
+  install     Install ww for system-wide access (default)
+  uninstall   Remove the ww symbolic link (and the webwerk alias)
   help        Show this help message
 
-Installation creates a symbolic link at ~/.local/bin/webwerk
-pointing to the webwerk script in this directory.
+Installation creates a symbolic link at ~/.local/bin/ww (plus the old
+name ~/.local/bin/webwerk as an alias) pointing to the ww script here.
 
 After installation, ensure ~/.local/bin is in your PATH:
   export PATH="\$HOME/.local/bin:\$PATH"

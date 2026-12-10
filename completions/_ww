@@ -1,4 +1,4 @@
-#compdef webwerk
+#compdef ww webwerk
 # Zsh completion for webwerk WordPress Management Suite
 #
 # Install: copy to a directory in $fpath (e.g. ~/.zsh/completions/)
@@ -58,7 +58,7 @@ _webwerk_site_names() {
 _webwerk_profile_names() {
     local f=${WEBWERK_ENV_FILE:-} bin
     if [[ -z "$f" ]]; then
-        bin=${commands[webwerk]}
+        bin=${commands[ww]}
         [[ -n "$bin" ]] && f=${${bin:A}:h}/.env
         [[ -f "$f" ]] || f=$HOME/.env
     fi
@@ -110,7 +110,7 @@ _webwerk_install() {
         "--no-activate[Don't activate cloned plugins (default: activate all)]" \
         '(-B --all-branches)'{-B,--all-branches}'[Create a local branch for every remote branch]' \
         '(-r --repo-url)'{-r,--repo-url}'=[Repository URL to clone]:url' \
-        '(-G --git-profile)'{-G,--git-profile}'=[Git profile to clone with (webwerk set profile add)]:profile:_webwerk_profile_names' \
+        '(-G --git-profile)'{-G,--git-profile}'=[Git profile to clone with (ww set profile add)]:profile:_webwerk_profile_names' \
         '(-w --wp-cli)'{-w,--wp-cli}'=[Path to WP-CLI executable]:path:_files' \
         '(-d --target-dir)'{-d,--target-dir}'=[Target installation directory]:dir:_files -/' \
         '(-n --nip-io)'{-n,--nip-io}'[Use nip.io DNS (DDEV only)]' \
@@ -298,7 +298,7 @@ _webwerk_set_arg() {
     case "${words[2]}" in
         profile) _values 'action' 'add' 'edit' 'rm' 'default' 'help' ;;
         branch)  _values 'action' 'add' 'all' 'merge' 'rename' 'no-push' 'help' ;;
-        *) _values 'value' webwerk install copy update activate deactivate remove \
+        *) _values 'value' ww install copy update activate deactivate remove \
                    license remote url debug errors indexing hardening https htaccess \
                    all add merge rename no-push help ;;
     esac

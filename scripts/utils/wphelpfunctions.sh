@@ -112,20 +112,6 @@ txt() {
 # SITE DISCOVERY AND MANAGEMENT
 #===============================================================================
 
-# Search for WordPress installations in directory
-searchwp() {
-    local search_dir="${1:-${WORDPRESS_SEARCH_DIR:-.}}"
-    local site
-
-    for site in "$search_dir"*/; do
-        if [[ -d "$site/wp-content/" ]]; then
-            site=${site##"$search_dir"}
-            [[ "$verbose" = "1" ]] && echo "Found $site"
-            sites+=("$site")
-            (( anzahl++ ))
-        fi
-    done
-}
 
 # Process comma-separated directories
 process_dirs() {
@@ -239,27 +225,6 @@ os_detection() {
 # WORDPRESS PLUGIN FUNCTIONS
 #===============================================================================
 
-# List plugins for all sites
-list_wp_plugins() {
-    local site
-    local continue_key
-
-    for site in "${sites[@]}"; do
-        (
-            cd "${WORDPRESS_BASE_DIR}/$site" || exit 1
-            echo -e "${Green}----------------"
-            echo -e "$site"
-            echo -e "----------------${Color_Off}"
-
-            local plugin_count
-            plugin_count=$("${WP_CLI_PATH}" plugin list --format=count)
-            "${WP_CLI_PATH}" plugin list --color
-            echo -e "${Yellow} ${plugin_count} Plugins"
-            echo -e "${Purple}To continue press any key and enter...${Color_Off}"
-            read -r continue_key
-        )
-    done
-}
 
 list_wp_themes() {
     local theme_arg="${1:-}"
@@ -457,30 +422,6 @@ copy_plugins() {
     done
 }
 
-# Remove plugins from sites
-remove_plugins() {
-    local plugin_name="$1"
-    local pause="${2:-0}"
-    local site continue_key
-
-    for site in "${sites[@]}"; do
-        out "$site" 1
-        (
-            cd "${WORDPRESS_BASE_DIR}/${site}/wp-content/plugins" || exit 1
-
-            if [[ -d "$plugin_name" ]]; then
-                out "Removing $plugin_name" 2
-                "${WP_CLI_PATH}" plugin delete "$plugin_name"
-                echo "Done"
-            fi
-        )
-
-        if [[ "$pause" -eq 1 ]]; then
-            echo -e "${Purple}To continue press any key and enter...${Color_Off}"
-            read -r continue_key
-        fi
-    done
-}
 
 # Install plugins on sites
 install_plugins() {
@@ -950,18 +891,6 @@ wp_new_user() {
 # FILE PERMISSIONS AND RIGHTS
 #===============================================================================
 
-# Set proper WordPress file permissions
-wp_rights() {
-    local site
-    local webserver_user="${WEBSERVER_USER:-www-data}"
-    local webserver_group="${WEBSERVER_GROUP:-www-data}"
-
-    for site in "${sites[@]}"; do
-        out "changing ownership ${site}"
-        chown "$webserver_user:$webserver_group" "${WORDPRESS_BASE_DIR}/${site}/wp-content" -Rvf
-        chmod -Rv "${UPLOAD_PERMISSIONS:-755}" "${WORDPRESS_BASE_DIR}/${site}/wp-content/uploads"
-    done
-}
 
 #===============================================================================
 # HTACCESS MANAGEMENT
@@ -1111,7 +1040,7 @@ wp_force_https() {
             fi
 
             # Remove existing HTTPS-related block and orphaned lines in one pass
-            sed -i -e '/Force HTTPS - Added by webwerk set script/,/FORCE_SSL_ADMIN/d' \
+            sed -i -e '/Force HTTPS - Added by ww set script/,/FORCE_SSL_ADMIN/d' \
                    -e '/FORCE_SSL_ADMIN/d' \
                    -e '/WP_HOME/d' \
                    -e '/WP_SITEURL/d' \
@@ -1130,7 +1059,7 @@ wp_force_https() {
 
             cat <<'EOF' >> wp-config.php
 
-// Force HTTPS - Added by webwerk set script
+// Force HTTPS - Added by ww set script
 if (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https') {
     $_SERVER['HTTPS'] = 'on';
 }
@@ -1209,62 +1138,11 @@ wp_enable_se() {
 # CUSTOM POST TYPE EXPORT
 #===============================================================================
 
-# Export Custom Post Types
-wp_getCPT() {
-    local cpts=""
-    local cpts_sql
-    OPTIND=1
-
-    # Parse arguments
-    while getopts "c:" opt; do
-        case $opt in
-            c) cpts="$OPTARG" ;;
-            *) echo "Invalid option" >&2; exit 1 ;;
-        esac
-    done
-
-    # Check if CPTs were specified
-    if [[ -z "$cpts" ]]; then
-        echo "Missing CPTs! Usage: $0 -c cpt1,cpt2,..."
-        exit 1
-    fi
-
-    # Generate SQL WHERE condition for CPTs
-    cpts_sql=$(echo "$cpts" | sed "s/,/','/g")
-    cpts_sql="('$cpts_sql')"
-
-    # Export CPTs
-    "${WP_CLI_PATH}" db query "SELECT * FROM wp_posts WHERE post_type IN $cpts_sql" --allow-root > cpts.sql
-
-    # Export Postmeta (custom fields)
-    "${WP_CLI_PATH}" db query "SELECT * FROM wp_postmeta WHERE post_id IN (SELECT ID FROM wp_posts WHERE post_type IN $cpts_sql)" --allow-root >> cpts.sql
-
-    # Export Taxonomies (relationships between CPTs and taxonomies)
-    "${WP_CLI_PATH}" db query "SELECT * FROM wp_term_relationships WHERE object_id IN (SELECT ID FROM wp_posts WHERE post_type IN $cpts_sql)" --allow-root >> cpts.sql
-
-    # Export Taxonomy information
-    "${WP_CLI_PATH}" db query "SELECT * FROM wp_term_taxonomy WHERE term_taxonomy_id IN (SELECT term_taxonomy_id FROM wp_term_relationships WHERE object_id IN (SELECT ID FROM wp_posts WHERE post_type IN $cpts_sql))" --allow-root >> cpts.sql
-
-    # Export Terms
-    "${WP_CLI_PATH}" db query "SELECT * FROM wp_terms WHERE term_id IN (SELECT term_id FROM wp_term_taxonomy WHERE term_taxonomy_id IN (SELECT term_taxonomy_id FROM wp_term_relationships WHERE object_id IN (SELECT ID FROM wp_posts WHERE post_type IN $cpts_sql))))" --allow-root >> cpts.sql
-
-    echo "Export completed: cpts.sql"
-}
 
 #===============================================================================
 # LEGACY COMPATIBILITY
 #===============================================================================
 
-# Legacy function for environment variable assignment
-assign_env() {
-    declare -n var="$1"
-    local value="$2"
-
-    out "$1" 1      # variable name
-    out "$var" 2    # current value
-    var="$value"
-    out "$var" 1    # new value
-}
 
 # Interactive numbered site picker, shared by every verb's bare `-s`.
 # Lists the WP installs under $1 (base dir, default '.'), numbered, then reads a
@@ -1569,18 +1447,17 @@ site_branch_fetch() {
 
 # Export all functions for use by other scripts
 export -f colors out txt generate_random_string select_sites_interactive
-export -f searchwp process_dirs process_sites process_sites_all print_sites
+export -f process_dirs process_sites process_sites_all print_sites
 export -f os_detection
-export -f list_wp_plugins list_wp_themes wp_activate_webwerk_theme copy_plugins remove_plugins install_plugins wp_update wp_plugin_action
+export -f list_wp_themes wp_activate_webwerk_theme copy_plugins install_plugins wp_update wp_plugin_action
 export -f wp_license_plugins wp_key_acf_pro wp_key_migrate wp_key_akeeba wp_setup_all_licenses
 export -f _site_path _site_header site_license_set
 export -f site_remote_show site_remote_add site_remote_set site_url_show site_url_set
 export -f wp_show_errors site_config site_config_show pick_user_role site_user_add site_user_show
 export -f site_branch_merge site_branch_add site_branch_rename site_branch_fetch
-export -f wp_new_user wp_rights
+export -f wp_new_user
 export -f htaccess wp_hide_errors wp_debug wp_force_https wp_harden detect_webserver
 export -f update_repo git_wp wp_block_se wp_enable_se
-export -f wp_getCPT assign_env
 
 [[ "${WEBWERK_QUIET:-0}" != "1" ]] && out "$SCRIPT_NAME v$SCRIPT_VERSION loaded successfully" 4 || true
 

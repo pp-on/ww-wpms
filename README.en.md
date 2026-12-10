@@ -37,7 +37,7 @@ A comprehensive WordPress management suite focused on **Barrierefreiheit** (Acce
 - **User Management**: Create and manage WordPress admin users
 - **Plugin Management**: Install, copy, update, (de)activate, and remove plugins across sites (`set plugin …`)
 - **Site Config**: View/change per-site license status, git remote, and home/siteurl (`set site …`)
-- **Read-only Queries**: Inspect plugins/themes/core/status/URLs and run DB reads without changes (`webwerk get …`)
+- **Read-only Queries**: Inspect plugins/themes/core/status/URLs and run DB reads without changes (`ww get …`)
 - **Security Hardening**: Automated file permissions and database security
 - **Comprehensive Logging**: Detailed operation logs with timestamps
 - **Accessibility Focus**: Built-in support for WCAG compliance and German localization
@@ -66,7 +66,7 @@ A comprehensive WordPress management suite focused on **Barrierefreiheit** (Acce
 
 ### System-Wide Installation
 
-Install `webwerk` to make it available system-wide:
+Install `ww` to make it available system-wide:
 
 ```bash
 # Clone the repository
@@ -78,12 +78,12 @@ cd ww-wpms
 sudo ./install.sh
 
 # Verify installation
-webwerk --version
-webwerk doctor
+ww --version
+ww doctor
 ```
 
 The installation script will:
-1. Copy `webwerk` to `/usr/local/bin/`
+1. Copy `ww` to `/usr/local/bin/`
 2. Create symlinks for the scripts directory
 3. Set proper execution permissions
 4. Verify WP-CLI installation
@@ -98,11 +98,11 @@ git clone https://github.com/webwerk/ww-wpms.git
 cd ww-wpms
 
 # Make scripts executable
-chmod +x webwerk
+chmod +x ww
 chmod +x scripts/**/*.sh
 
-# Use the local webwerk script
-./webwerk doctor
+# Use the local ww script
+./ww doctor
 ```
 
 ### Shell Completions
@@ -111,20 +111,20 @@ Completion files for fish, bash, and zsh are in `completions/`. Running `./insta
 
 **Fish:**
 ```bash
-cp completions/webwerk.fish ~/.config/fish/completions/
+cp completions/ww.fish ~/.config/fish/completions/
 ```
 
 **Bash** (add to `~/.bashrc`):
 ```bash
 mkdir -p ~/.bash_completion.d
-cp completions/webwerk.bash ~/.bash_completion.d/
+cp completions/ww.bash ~/.bash_completion.d/
 echo 'for f in ~/.bash_completion.d/*.bash; do source "$f"; done' >> ~/.bashrc
 ```
 
 **Zsh** (add to `~/.zshrc` before `compinit`):
 ```bash
 mkdir -p ~/.local/share/zsh/completions
-cp completions/_webwerk ~/.local/share/zsh/completions/
+cp completions/_ww ~/.local/share/zsh/completions/
 echo 'fpath=(~/.local/share/zsh/completions $fpath)' >> ~/.zshrc
 # then restart shell or run:
 autoload -Uz compinit && compinit
@@ -134,7 +134,7 @@ Completions cover all subcommands, targets (`core`, `plugins`, `plugin`, `themes
 
 ### Update Existing Installation
 
-To update an already installed webwerk:
+To update an already installed ww:
 
 ```bash
 # Navigate to the repository
@@ -168,50 +168,49 @@ chmod 600 ~/.keys
 
 ```bash
 # Install new WordPress site (local mode is default)
-webwerk install --wp-title="My Accessible Site"
+ww install --wp-title="My Accessible Site"
 
 # Install with DDEV
-webwerk install ddev
+ww install ddev
 
 # Modify DDEV site
-webwerk set ddev -S
+ww set ddev -S
 
 # Update every WordPress site in the dir (pause between each)
-webwerk update -a
+ww update -a
 
 # Same, no prompts at all
-webwerk update -A
+ww update -A
 
 # Manage existing sites
-webwerk set -s mysite -x on
+ww set -s mysite -x on
 
 # Check system status
-webwerk doctor
+ww doctor
 
 # Get help for any subcommand
-webwerk update -h
-webwerk set -h
-webwerk install -h
+ww update -h
+ww set -h
+ww install -h
 ```
 
 ## 📁 Project Structure
 
 ```
-webwerk/
-├── webwerk                          # Main dispatcher script
+ww-wpms/
+├── ww                               # Main dispatcher script (alias: webwerk)
 ├── .env                            # Configuration (copy from env.example)
 ├── env.example                    # Configuration template
 ├── keys.template                   # License keys template
 ├── README.md                       # German overview (default)
 ├── README.en.md                    # This file (full English reference)
 ├── completions/
-│   ├── webwerk.fish               # Fish shell completions
-│   ├── webwerk.bash               # Bash completions
-│   └── _webwerk                   # Zsh completions
+│   ├── ww.fish                    # Fish shell completions
+│   ├── ww.bash                    # Bash completions
+│   └── _ww                        # Zsh completions
 └── scripts/
     ├── install/
     │   ├── wplocalinstall.sh      # WordPress installation
-    │   └── wpfunctionsinstall.sh  # Installation functions
     ├── update/
     │   └── wpupdate.sh           # Update management
     ├── set/
@@ -258,11 +257,11 @@ protocol**. It is the only source of clone URLs — no git account is hardcoded
 anywhere in the suite.
 
 ```bash
-webwerk get profiles              # list them
-webwerk set profile add           # asks for name, user, host, protocol
-webwerk set profile edit NAME     # change it (current values offered)
-webwerk set profile rm NAME       # remove it
-webwerk set profile default NAME  # use it when install runs without -G
+ww get profiles              # list them
+ww set profile add           # asks for name, user, host, protocol
+ww set profile edit NAME     # change it (current values offered)
+ww set profile rm NAME       # remove it
+ww set profile default NAME  # use it when install runs without -G
 ```
 
 ```
@@ -296,7 +295,7 @@ Host privat
 Pick one per install with `-G NAME`; without `-G` the default is used:
 
 ```bash
-webwerk install -G privat
+ww install -G privat
 ```
 
 **No profiles yet?** The install asks for the four values and writes the profile
@@ -324,9 +323,9 @@ AKEEBA_DOWNLOAD_ID=your_akeeba_id
 ### Local Installation
 Complete WordPress setup with repository cloning (the default mode):
 ```bash
-webwerk install --wp-title="Accessible Website"
+ww install --wp-title="Accessible Website"
 # or explicitly:
-webwerk install local --wp-title="Accessible Website"
+ww install local --wp-title="Accessible Website"
 ```
 
 Features:
@@ -344,7 +343,7 @@ Features:
 ### Bare Installation
 WordPress without repository:
 ```bash
-webwerk install bare --wp-title="Simple Site"
+ww install bare --wp-title="Simple Site"
 ```
 
 Features:
@@ -358,7 +357,7 @@ Features:
 ### DDEV Installation
 Containerized development with DDEV:
 ```bash
-webwerk install ddev --wp-title="DDEV Site"
+ww install ddev --wp-title="DDEV Site"
 ```
 
 Features:
@@ -374,7 +373,7 @@ Features:
 ### Command Grammar
 
 ```
-webwerk VERB [MODE] [WHAT] [OPTIONS]
+ww VERB [MODE] [WHAT] [OPTIONS]
   VERB = install | update | get | set | remove | doctor
   MODE = local (default) | bare | ddev   (ddev is a mode word, not a verb)
   WHAT = the verb's object/scope, where it has one:
@@ -401,67 +400,67 @@ webwerk VERB [MODE] [WHAT] [OPTIONS]
 #   l->local    b->bare     d->ddev
 # (the old 'full'/'minimal'/'wp' names are gone; use local/bare)
 
-# Any command also takes 'help': webwerk help, webwerk <verb> help,
-# and per-target/-WHAT: webwerk get themes help, webwerk set site help
+# Any command also takes 'help': ww help, ww <verb> help,
+# and per-target/-WHAT: ww get themes help, ww set site help
 ```
 
 ### Installation Commands
 
 ```bash
 # Local install (default)
-webwerk install --wp-title="My Site"
-webwerk install local --wp-title="My Site"
+ww install --wp-title="My Site"
+ww install local --wp-title="My Site"
 
 # Bare install (no repo, no plugins)
-webwerk install bare --wp-title="Simple Site"
+ww install bare --wp-title="Simple Site"
 
 # DDEV install
-webwerk install ddev --wp-title="DDEV Site"
-webwerk install ddev -G arbeit          # with the 'arbeit' git profile
-webwerk install ddev -n                 # use nip.io (no /etc/hosts admin rights needed)
+ww install ddev --wp-title="DDEV Site"
+ww install ddev -G arbeit          # with the 'arbeit' git profile
+ww install ddev -n                 # use nip.io (no /etc/hosts admin rights needed)
 
 # Batch: install into every empty subdirectory of the current dir
 # (dir name = site/repo name; non-empty dirs are skipped, never overwritten)
 cd ~/www/repos/netcup
-webwerk install -A -G arbeit            # all empty subdirs, non-interactive
-webwerk install -a -G arbeit            # prompt y/n/x per subdir
+ww install -A -G arbeit            # all empty subdirs, non-interactive
+ww install -a -G arbeit            # prompt y/n/x per subdir
 
 # Custom database settings (long form or short aliases)
-webwerk install --db-host=127.0.0.1 --db-user=custom --db-password=secret
-webwerk install -H 127.0.0.1 -U custom -P secret
+ww install --db-host=127.0.0.1 --db-user=custom --db-password=secret
+ww install -H 127.0.0.1 -U custom -P secret
 
 # Short aliases also exist for the other options, e.g.
-webwerk install -t "My Site" -u https://example.test -w /usr/local/bin/wp -d /path/to/dir
+ww install -t "My Site" -u https://example.test -w /usr/local/bin/wp -d /path/to/dir
 
 # Repository cloning via git profile (see "Git profiles" above)
-webwerk install -G arbeit               # -> arbeit:pfennigparade/<dirname>.git
-webwerk install -G privat               # -> privat:ojnickel/<dirname>.git
-webwerk install                         # -> the default profile (GIT_PROFILE)
-webwerk install -r privat:me/site.git   # -r bypasses profiles entirely
+ww install -G arbeit               # -> arbeit:pfennigparade/<dirname>.git
+ww install -G privat               # -> privat:ojnickel/<dirname>.git
+ww install                         # -> the default profile (GIT_PROFILE)
+ww install -r privat:me/site.git   # -r bypasses profiles entirely
 
 # Override base URL (WordPress siteurl = <base>/<dirname>)
-webwerk install -G arbeit -b netcup.local
+ww install -G arbeit -b netcup.local
 
 # Activate the site theme after cloning
-webwerk install -G arbeit -T               # auto-detect the theme
-webwerk install -G arbeit --theme=webwerk  # activate a specific theme
+ww install -G arbeit -T               # auto-detect the theme
+ww install -G arbeit --theme=webwerk  # activate a specific theme
 
 # Make every branch of the repo local, not just the default one
-webwerk install -G arbeit -B               # = --all-branches
+ww install -G arbeit -B               # = --all-branches
 
 # Show the full install log instead of the progress bar
-webwerk install -G arbeit -v
-webwerk install -G arbeit --verbose
+ww install -G arbeit -v
+ww install -G arbeit --verbose
 
 # Show help
-webwerk install -h
+ww install -h
 ```
 
-When run in a terminal, `webwerk install` shows a single-line progress bar
+When run in a terminal, `ww install` shows a single-line progress bar
 (`[bar] xx% (n/11) | current activity`); errors and warnings break out on their
 own line. Use `-v`/`--verbose` (or `--debug`) for the full log. When the output is
 piped or redirected, the full log is used automatically. The cloned `wp-content`
-keeps its `.git`, so it stays a working git clone (use `webwerk get remote` to inspect).
+keeps its `.git`, so it stays a working git clone (use `ww get remote` to inspect).
 
 `-A`/`-a` run a **batch install** over the immediate subdirectories of the current
 directory: each empty subdir is installed (its name becomes the site/repo name),
@@ -481,7 +480,7 @@ number or name (Enter skips). A miss only warns; it never fails the install.
 one, so `live`, `staging`, … would exist as `origin/*` only; with `-B` each gets a
 local tracking branch (the checkout stays on the default branch). Branches that
 appear later, or sites installed without `-B`, are handled by
-`webwerk set branch all`.
+`ww set branch all`.
 
 Most long install options also have short aliases: `-H`/`-U`/`-P`/`-N` (database),
 `-u` `--wp-url`, `-t` `--wp-title`, `-e` `--wp-admin-email`, `-r` `--repo-url`,
@@ -492,67 +491,67 @@ but accept the shorter aliases `--wpu` (user), `--wpp` (pass), `--wpe` (email).
 
 ### Update Commands
 
-Default updates core + plugins + themes. Short alias: `webwerk u`. Combined short flags supported (e.g. `-ASp`).
+Default updates core + plugins + themes. Short alias: `ww u`. Combined short flags supported (e.g. `-ASp`).
 
 ```bash
 # No selection: discover every site in the base dir and ask y/n/x before each
 # (y = update, n = skip, x = abort), under a '== [N/total] site ==' header
-webwerk update
+ww update
 
 # Update every site, pausing after each (any key = next, x = exit)
-webwerk update -a          # --all / --all-sites are aliases
+ww update -a          # --all / --all-sites are aliases
 
 # Update every site, no pause and no prompts (fully automatic)
-webwerk update -A          # same as -ay
+ww update -A          # same as -ay
 
 # List every site numbered, then update the ones you pick (e.g. 1,2,4,11),
 # pausing after each
-webwerk update -l
+ww update -l
 
 # Batch: all sites, no pause, compact output
-webwerk update -B
+ww update -B
 
 # Quiet: one status line per site, updated in place — [1/35] alpha (55%),
 # where the percent is how far through that site's steps. Rest goes to the log
-webwerk update -q
+ww update -q
 
 # Verbose: the detailed per-section output plus wp's own messages (downloads,
 # update steps), streamed under a pinned [1/35] [####----] alpha · core (55%) bar
-webwerk update -v
+ww update -v
 
 # Update specific target only (-A already runs unattended, no need for -y)
-webwerk update core -A            # core only
-webwerk update plugins -A         # all plugins
-webwerk update plugin woocommerce -A  # one plugin
-webwerk update themes -A          # all themes
-webwerk update theme twentyfour -A    # one theme
+ww update core -A            # core only
+ww update plugins -A         # all plugins
+ww update plugin woocommerce -A  # one plugin
+ww update themes -A          # all themes
+ww update theme twentyfour -A    # one theme
 
 # Update specific sites
-webwerk update -s site1,site2
+ww update -s site1,site2
 
 # Patch-level only (e.g. 8.1.1 → 8.1.2)
-webwerk update -Am
+ww update -Am
 
 # Skip core update
-webwerk update -Ac
+ww update -Ac
 
 # Git commits in wp-content: -g = one commit per plugin, -S/--sum = one
 # summary commit covering all plugins AND themes for the site
-webwerk update -Ag                # a commit per plugin
-webwerk update -AS                # single summary commit
+ww update -Ag                # a commit per plugin
+ww update -AS                # single summary commit
 
 # Push happens ONLY with -p — there is no push prompt. Without -p the run
 # commits locally and prints a quiet "· not pushed (use -p)" hint.
-webwerk update -AS                # commit only, not pushed
-webwerk update -ASp               # commit + push
-webwerk update -AP                # push selected sites, no update (-P = push-only)
-webwerk update -s site1,site2 -P  # push specific sites
+ww update -AS                # commit only, not pushed
+ww update -ASp               # commit + push
+ww update -AP                # push selected sites, no update (-P = push-only)
+ww update -s site1,site2 -P  # push specific sites
 
 # Exclude specific plugins
-webwerk update -A -x plugin1,plugin2
+ww update -A -x plugin1,plugin2
 
 # Show all options
-webwerk update -h
+ww update -h
 ```
 
 Output per site is a clean, aligned summary (wp-cli's own output goes to the
@@ -598,64 +597,64 @@ unattended.
 
 ### Set Commands (writes)
 
-`webwerk set …` is the write half of the read/write split — everything that
+`ww set …` is the write half of the read/write split — everything that
 *changes* a site (config, plugins, themes, users, git). Read-only inspection lives
-in `webwerk get`; health checks in `webwerk doctor`.
+in `ww get`; health checks in `ww doctor`.
 
 ```bash
 # Enable debug mode
-./webwerk set --sites=mysite --enable-debug
+./ww set --sites=mysite --enable-debug
 
 # Add ACF Pro license
-./webwerk set --sites=mysite --setup-acf-license
+./ww set --sites=mysite --setup-acf-license
 
 # Create new admin user
-./webwerk set --sites=mysite --new-user --wp-user=newadmin --wp-password=securepass
+./ww set --sites=mysite --new-user --wp-user=newadmin --wp-password=securepass
 
 # Copy plugins between sites
-./webwerk set --copy-plugins=/path/to/plugin --sites=site1,site2
+./ww set --copy-plugins=/path/to/plugin --sites=site1,site2
 
 # Update repository
-./webwerk set --sites=mysite --git-pull
+./ww set --sites=mysite --git-pull
 
 # Force HTTPS on site
-./webwerk set --sites=mysite --force-https
+./ww set --sites=mysite --force-https
 
 # Activate a theme (WHAT form). No arg lists & prompts; 'webwerk' activates the
 # webwerk theme (skips if active, picks one if missing); NAME|NUM activates it.
-./webwerk set --sites=mysite theme webwerk
-./webwerk set --sites=mysite theme            # list & pick interactively
-./webwerk set --sites=mysite theme astra      # activate a named theme
+./ww set --sites=mysite theme webwerk
+./ww set --sites=mysite theme            # list & pick interactively
+./ww set --sites=mysite theme astra      # activate a named theme
 # -W abbreviates the word 'webwerk'; -T NUM|NAME also activates
-./webwerk set --sites=mysite theme -W
+./ww set --sites=mysite theme -W
 
 # Plugin actions (WHAT form): install/copy/update wrap -i/-y/-u;
-# activate/deactivate/remove are new (to list, use 'webwerk get plugins')
-./webwerk set --sites=mysite plugin install wordpress-seo
-./webwerk set --sites=mysite plugin update all
-./webwerk set --sites=mysite plugin activate akismet
-./webwerk set --sites=mysite plugin deactivate hello-dolly
-./webwerk set --sites=mysite plugin remove hello-dolly
-./webwerk set --sites=mysite plugin copy /path/to/plugin
+# activate/deactivate/remove are new (to list, use 'ww get plugins')
+./ww set --sites=mysite plugin install wordpress-seo
+./ww set --sites=mysite plugin update all
+./ww set --sites=mysite plugin activate akismet
+./ww set --sites=mysite plugin deactivate hello-dolly
+./ww set --sites=mysite plugin remove hello-dolly
+./ww set --sites=mysite plugin copy /path/to/plugin
 
 # Site config: 'get' views, 'set site' changes — no overlap.
 # (-s/-a/-A may appear anywhere; they're applied before the action)
-./webwerk get license -s mysite                    # is ACF/WP-Migrate/Akeeba applied?
-./webwerk get license --values -s mysite           # also reveal the configured keys
-./webwerk set -s mysite site license acf           # apply a license (acf|wpmdb|akeeba|all)
-./webwerk set -s mysite site remote                # show the wp-content git remote
-./webwerk set -s mysite site remote URL            # set origin to that URL
-./webwerk set -s mysite site remote profile arbeit # build the URL from a git profile
-./webwerk set -s mysite site remote add backup URL # add a named remote
-./webwerk set -s mysite site url                   # show home + siteurl
-./webwerk set -s mysite site url home URL          # set home (or: siteurl | both)
+./ww get license -s mysite                    # is ACF/WP-Migrate/Akeeba applied?
+./ww get license --values -s mysite           # also reveal the configured keys
+./ww set -s mysite site license acf           # apply a license (acf|wpmdb|akeeba|all)
+./ww set -s mysite site remote                # show the wp-content git remote
+./ww set -s mysite site remote URL            # set origin to that URL
+./ww set -s mysite site remote profile arbeit # build the URL from a git profile
+./ww set -s mysite site remote add backup URL # add a named remote
+./ww set -s mysite site url                   # show home + siteurl
+./ww set -s mysite site url home URL          # set home (or: siteurl | both)
 
 # WordPress config toggles (WHAT form): view with no sub-action, change with a value
-./webwerk set -s mysite config                     # show debug/indexing/https state
-./webwerk set -s mysite config debug on            # WP_DEBUG on|off   (= -x)
-./webwerk set -s mysite config errors show         # show|hide PHP errors (hide = -z)
-./webwerk set -s mysite config indexing off        # search-engine indexing (off = -r)
-./webwerk set -s mysite config https               # force HTTPS       (= -S)
+./ww set -s mysite config                     # show debug/indexing/https state
+./ww set -s mysite config debug on            # WP_DEBUG on|off   (= -x)
+./ww set -s mysite config errors show         # show|hide PHP errors (hide = -z)
+./ww set -s mysite config indexing off        # search-engine indexing (off = -r)
+./ww set -s mysite config https               # force HTTPS       (= -S)
 
 # Git branches (WHAT form): 'branch NAME' is the whole "work on that branch here"
 # sequence in one command — fetch (when NAME is not known yet), create the branch
@@ -671,35 +670,35 @@ in `webwerk get`; health checks in `webwerk doctor`.
 # 'branch merge [NAME]' merges the current branch into NAME (default: live),
 # switches back afterwards and never pushes; dirty trees, detached HEADs and
 # missing target branches are skipped, conflicting merges are aborted.
-./webwerk get branch                               # LIST branches per site (-l/-r)
-./webwerk set -s mysite branch staging             # fetch + create + switch + push -u origin
-./webwerk set -s mysite branch staging no-push     # …the same, but keep it local
-./webwerk set -s mysite branch all                 # every remote branch, no checkout, no push
-./webwerk set -s mysite branch add a b             # several names at once (needs 'add')
-./webwerk set -A   branch                           # pick from existing branches, then switch
-./webwerk set -s mysite branch merge               # merge current -> live
-./webwerk set -A branch merge staging              # merge current -> staging
+./ww get branch                               # LIST branches per site (-l/-r)
+./ww set -s mysite branch staging             # fetch + create + switch + push -u origin
+./ww set -s mysite branch staging no-push     # …the same, but keep it local
+./ww set -s mysite branch all                 # every remote branch, no checkout, no push
+./ww set -s mysite branch add a b             # several names at once (needs 'add')
+./ww set -A   branch                           # pick from existing branches, then switch
+./ww set -s mysite branch merge               # merge current -> live
+./ww set -A branch merge staging              # merge current -> staging
 
 # Users (WHAT form)
-./webwerk set -s mysite user                       # list users per site
-./webwerk set -s mysite user add jane --role editor --email jane@x.test
-./webwerk set -s mysite user add bob               # role defaults to admin, random pass
+./ww set -s mysite user                       # list users per site
+./ww set -s mysite user add jane --role editor --email jane@x.test
+./ww set -s mysite user add bob               # role defaults to admin, random pass
 
 # Select all sites without interactive prompts
-./webwerk set -A --update all
+./ww set -A --update all
 ```
 
 > **Site health check** (`wp core is-installed` per site) moved to
-> `webwerk doctor sites` — see the Doctor section below.
+> `ww doctor sites` — see the Doctor section below.
 
 > **Read vs. write:** `set` is for *changing* sites. Read-only inspection
-> (status, lists, URLs, db queries) lives in `webwerk get` — see below. The old
+> (status, lists, URLs, db queries) lives in `ww get` — see below. The old
 > `set` read flags (`-C`/`-B`/`-e`/`-O`/`-l`/`-g`) have been **removed**; use the
-> `webwerk get` equivalents. (`set -T [NUM|NAME]` still lists/activates themes.)
+> `ww get` equivalents. (`set -T [NUM|NAME]` still lists/activates themes.)
 
 ### Get Commands (read-only)
 
-`webwerk get <what>` retrieves information from sites without changing anything.
+`ww get <what>` retrieves information from sites without changing anything.
 All targets accept `-s site1,site2` selection (default: every site under the base
 dir). **Bare `-s`** (no value) lists the sites numbered and lets you pick by name
 *or* number (`GMU,SBZ` or `1,5`) — this works for every verb that takes `-s`
@@ -710,38 +709,38 @@ automatically when the output is piped.
 
 ```bash
 # List plugins / themes per site (--format table|csv|json|count|yaml)
-./webwerk get plugins
-./webwerk get themes -s acme --format json
+./ww get plugins
+./ww get themes -s acme --format json
 
 # Core version (+ available update) per site
-./webwerk get core
+./ww get core
 
 # Full per-site status (core + plugins + themes)
-./webwerk get status
+./ww get status
 
 # Brief overview: core version + plugin/theme update counts
-./webwerk get brief
-./webwerk get brief --errors      # only broken sites
-./webwerk get brief --outdated    # only sites with updates
+./ww get brief
+./ww get brief --errors      # only broken sites
+./ww get brief --outdated    # only sites with updates
 
 # Remote URL(s) of each wp-content repo (add fetch/push to see just one)
-./webwerk get remote
+./ww get remote
 
 # List branches in each wp-content repo (both local + remote by default).
 # The remote refs are refreshed first (git fetch --prune), so a branch created on
 # origin after your clone is listed. That updates refs/remotes only — no local
 # branch, no working tree, no site state changes. To *work on* one of those
-# branches: webwerk set branch NAME (or 'set branch all' for every one of them).
-./webwerk get branch
-./webwerk get branch -l           # local branches only (never fetches)
-./webwerk get branch -r           # remote branches only
-./webwerk get branch --no-fetch   # skip the refresh (offline / faster)
+# branches: ww set branch NAME (or 'set branch all' for every one of them).
+./ww get branch
+./ww get branch -l           # local branches only (never fetches)
+./ww get branch -r           # remote branches only
+./ww get branch --no-fetch   # skip the refresh (offline / faster)
 
 # Site URLs (siteurl / home) per site
-./webwerk get url
+./ww get url
 
 # Run a read query per site (warns, but proceeds, on non-SELECT statements)
-./webwerk get db "SELECT post_title FROM wp_posts LIMIT 5" -s acme
+./ww get db "SELECT post_title FROM wp_posts LIMIT 5" -s acme
 ```
 
 ### Branch Workflow
@@ -754,32 +753,32 @@ stand, `set` changes them. The everyday sequence:
 # 1. INSTALL — make every branch local right away.
 #    A plain clone only creates a local branch for the default one, so 'live',
 #    'staging', … would exist as origin/* refs only.
-webwerk install -G arbeit -B
+ww install -G arbeit -B
 
 # 2. GET — see what is actually there. Refreshes from origin first, so a branch
 #    created after your clone shows up; it never creates anything locally.
-webwerk get branch -s acme
-webwerk get remote                   # remote URL(s)
+ww get branch -s acme
+ww get remote                   # remote URL(s)
 
 # 3. SET — work on a branch. One command: fetch (if the name is unknown) +
 #    create + switch + push -u origin.
-webwerk set -s acme branch live              # origin has it -> tracks origin/live
-webwerk set -s acme branch relaunch          # new name -> starts from current branch
-webwerk set -s acme branch relaunch no-push  # …the same, but keep it local
+ww set -s acme branch live              # origin has it -> tracks origin/live
+ww set -s acme branch relaunch          # new name -> starts from current branch
+ww set -s acme branch relaunch no-push  # …the same, but keep it local
 
 # 4. Bring in the rest later — site installed without -B, or new branches
 #    appeared on origin since. No checkout, no push: you stay where you are.
-webwerk set -s acme branch all
+ww set -s acme branch all
 
 # 5. Rename a branch. One name = the branch the site is currently on; two names
 #    = old new. The new name is pushed (-u origin); origin/OLD is left in place.
-webwerk set -s acme branch rename relaunch           # current -> relaunch
-webwerk set -s acme branch rename staging preview    # staging -> preview
-webwerk set -s acme branch rename staging preview no-push   # keep it local
+ww set -s acme branch rename relaunch           # current -> relaunch
+ww set -s acme branch rename staging preview    # staging -> preview
+ww set -s acme branch rename staging preview no-push   # keep it local
 
 # 6. Merge your work into the deploy branch. Never pushes — you review, then push.
-webwerk set -s acme branch merge             # current -> live (the default target)
-webwerk set -A branch merge staging          # …across every site
+ww set -s acme branch merge             # current -> live (the default target)
+ww set -A branch merge staging          # …across every site
 ```
 
 What keeps this safe when it runs across many sites at once:
@@ -802,21 +801,21 @@ What keeps this safe when it runs across many sites at once:
 
 ### Remove Commands (destructive)
 
-`webwerk remove` drops the database **and** deletes the site files. `local` is the
+`ww remove` drops the database **and** deletes the site files. `local` is the
 default mode, so the mode word is optional. It only acts on real WordPress installs,
 refuses protected paths (`/`, `$HOME`), and confirms per site unless `-A`/`-y`.
 
 ```bash
 # Remove the WP site in the current dir (local is the default; prompts to confirm)
-./webwerk remove
-./webwerk remove local            # explicit, same as above
+./ww remove
+./ww remove local            # explicit, same as above
 
 # Remove specific / all sites under the base dir
-./webwerk remove -s acme          # the 'acme' site
-./webwerk remove -A               # every WP site under the base dir, no prompt
+./ww remove -s acme          # the 'acme' site
+./ww remove -A               # every WP site under the base dir, no prompt
 
 # Remove the DDEV containers + configuration here
-./webwerk remove ddev
+./ww remove ddev
 ```
 
 ## 🏗️ Architecture
@@ -825,7 +824,7 @@ refuses protected paths (`/`, `$HOME`), and confirms per site unless `-A`/`-y`.
 
 The Webwerk WordPress Management Suite follows a modular architecture with clear separation of concerns:
 
-#### Main Dispatcher (`webwerk`)
+#### Main Dispatcher (`ww`)
 - Entry point for all operations
 - Command routing and parsing
 - Configuration loading and validation
@@ -836,7 +835,6 @@ The Webwerk WordPress Management Suite follows a modular architecture with clear
 
 **Installation Module** (`scripts/install/`)
 - `wplocalinstall.sh`: Main WordPress installation engine
-- `wpfunctionsinstall.sh`: Installation-specific functions
 - Handles local, bare, and DDEV installation modes
 - Repository cloning and plugin activation
 - Database creation and WordPress configuration
@@ -921,12 +919,12 @@ The suite uses a hierarchical configuration approach:
 3. **`~/.keys` File**: Sensitive license keys
 4. **Script Defaults**: Fallback values
 
-Configuration is loaded in `webwerk:1` and propagated to all child scripts.
+Configuration is loaded in `ww:1` and propagated to all child scripts.
 
 ### Data Flow
 
 ```
-User Command → webwerk (Dispatcher)
+User Command → ww (Dispatcher)
     ↓
 Parse Arguments & Load Config
     ↓
@@ -1010,25 +1008,25 @@ Full DDEV support for containerized development:
 ### DDEV Commands
 ```bash
 # Install DDEV site
-webwerk install ddev                        # standard install
-webwerk install ddev -G arbeit             # with the 'arbeit' git profile
-webwerk install ddev -n                    # use nip.io (no /etc/hosts admin rights)
-webwerk install ddev -W                    # also add entry to Windows hosts file
+ww install ddev                        # standard install
+ww install ddev -G arbeit             # with the 'arbeit' git profile
+ww install ddev -n                    # use nip.io (no /etc/hosts admin rights)
+ww install ddev -W                    # also add entry to Windows hosts file
 
 # Access site
 open https://mysite.ddev.site
 
 # Modify DDEV site (runs wp commands inside container)
-webwerk set ddev -S                        # force HTTPS
-webwerk set ddev -x on                    # enable debug mode
-webwerk set ddev -f                       # setup ACF Pro license
-webwerk set ddev -h                       # show all set options
+ww set ddev -S                        # force HTTPS
+ww set ddev -x on                    # enable debug mode
+ww set ddev -f                       # setup ACF Pro license
+ww set ddev -h                       # show all set options
 
 # Update DDEV site plugins
-webwerk update ddev                        # update all plugins (core by default)
-webwerk update ddev -c                     # skip core, plugins only
-webwerk update ddev -A                     # auto all, no prompts
-webwerk update ddev -h                    # show all update options
+ww update ddev                        # update all plugins (core by default)
+ww update ddev -c                     # skip core, plugins only
+ww update ddev -A                     # auto all, no prompts
+ww update ddev -h                    # show all update options
 
 # WP-CLI in container
 ddev wp --info
@@ -1087,49 +1085,49 @@ Log levels: `INFO`, `WARNING`, `ERROR`, `SUCCESS`
 
 ```bash
 # 1. Install WordPress with full setup
-webwerk install --wp-title="Accessible Company Website"
+ww install --wp-title="Accessible Company Website"
 
 # 2. Enable debug mode for development
-webwerk set -s accessible-company -x on
+ww set -s accessible-company -x on
 
 # 3. Setup license keys for premium plugins
-webwerk set -s accessible-company -f
+ww set -s accessible-company -f
 
 # 4. Create additional admin user
-webwerk set -s accessible-company -n -U webmaster -P SecurePass123
+ww set -s accessible-company -n -U webmaster -P SecurePass123
 ```
 
 ### Example 2: Batch Update Multiple Sites
 
 ```bash
 # Update all sites, pause between each to review output (core+plugins+themes)
-webwerk update -a
+ww update -a
 
 # Same, no prompts (unattended)
-webwerk update -A
+ww update -A
 
 # Update only plugins across all sites
-webwerk update plugins -A
+ww update plugins -A
 
 # Update one plugin across all sites
-webwerk update plugin woocommerce -A
+ww update plugin woocommerce -A
 
 # Auto update all, one summary commit per site, review, then push separately
-webwerk update -AS              # commits only (not pushed)
-webwerk update -AP              # push when ready
+ww update -AS              # commits only (not pushed)
+ww update -AP              # push when ready
 
 # Commit and push in one go
-webwerk update -ASp
+ww update -ASp
 
 # Patch-level only, exclude specific plugins
-webwerk update -Am -x woocommerce,elementor
+ww update -Am -x woocommerce,elementor
 ```
 
 ### Example 3: DDEV Development Workflow
 
 ```bash
 # 1. Create DDEV site
-webwerk install ddev --wp-title="Development Site"
+ww install ddev --wp-title="Development Site"
 
 # 2. Access the site
 open https://development-site.ddev.site
@@ -1142,30 +1140,30 @@ ddev wp theme list
 ddev import-db --src=backup.sql.gz
 
 # 5. Update site
-webwerk update ddev -A
+ww update ddev -A
 ```
 
 ### Example 4: Repository Management
 
 ```bash
 # Clone repository during installation via git profile
-webwerk install -G arbeit --wp-title="Corporate Site"
+ww install -G arbeit --wp-title="Corporate Site"
 
 # Update repository on existing site
-webwerk set -s corporate-site -gl
+ww set -s corporate-site -gl
 
 # DDEV install with SSH host
-webwerk install ddev -G arbeit
+ww install ddev -G arbeit
 ```
 
 ### Example 5: Plugin Management
 
 ```bash
 # Copy plugin to multiple sites
-webwerk set -y /path/to/custom-plugin -s site1,site2,site3
+ww set -y /path/to/custom-plugin -s site1,site2,site3
 
 # Install and activate specific plugin
-webwerk set -s mysite -i acf-pro
+ww set -s mysite -i acf-pro
 ```
 
 ## 💡 Best Practices
@@ -1180,7 +1178,7 @@ webwerk set -s mysite -i acf-pro
 1. **Strong passwords**: Use generated passwords for database and admin users
 2. **Regular updates**: Schedule weekly update checks
 3. **License keys**: Never commit license keys to version control
-4. **File permissions**: Let webwerk handle permissions automatically
+4. **File permissions**: Let ww handle permissions automatically
 5. **Debug mode**: Disable debug mode in production environments
 
 ### Development Workflow
@@ -1213,13 +1211,13 @@ Automate regular maintenance with cron:
 crontab -e
 
 # Update all sites weekly (Sunday 2 AM): unattended, summary commit + push
-0 2 * * 0 /usr/local/bin/webwerk update -ASp >> /var/log/webwerk-cron.log 2>&1
+0 2 * * 0 /usr/local/bin/ww update -ASp >> /var/log/webwerk-cron.log 2>&1
 
 # Daily backup at midnight
-0 0 * * * /usr/local/bin/webwerk backup --all-sites >> /var/log/webwerk-backup.log 2>&1
+0 0 * * * /usr/local/bin/ww backup --all-sites >> /var/log/webwerk-backup.log 2>&1
 
 # Weekly security scan (Monday 3 AM)
-0 3 * * 1 /usr/local/bin/webwerk security-check --all-sites >> /var/log/webwerk-security.log 2>&1
+0 3 * * 1 /usr/local/bin/ww security-check --all-sites >> /var/log/webwerk-security.log 2>&1
 ```
 
 ### Systemd Timers
@@ -1244,7 +1242,7 @@ Description=Webwerk WordPress Update
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/webwerk update -ASp
+ExecStart=/usr/local/bin/ww update -ASp
 User=www-data
 
 # Enable timer
@@ -1268,10 +1266,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v3
-      - name: Install webwerk
+      - name: Install ww
         run: sudo ./install.sh
       - name: Update WordPress (summary commit + push per site)
-        run: webwerk update -ASp
+        run: ww update -ASp
 ```
 
 ## 🚨 Troubleshooting
@@ -1298,11 +1296,11 @@ mysql -h $DB_HOST -u $DB_USER -p$DB_PASSWORD -e "SELECT 1;"
 **Repository clone failed:**
 ```bash
 # Check repository URL and permissions
-./webwerk install --repo-url=https://github.com/user/repo.git
+./ww install --repo-url=https://github.com/user/repo.git
 
 # For private repos use an ssh profile (host = your ~/.ssh/config alias)
-webwerk get profiles
-webwerk set profile edit NAME
+ww get profiles
+ww set profile edit NAME
 ```
 
 **License keys not working:**
@@ -1318,19 +1316,19 @@ cat ~/.keys
 ### Debug Mode
 Enable debug output:
 ```bash
-./webwerk debug --mode=local --wp-title="Debug Site"
+./ww debug --mode=local --wp-title="Debug Site"
 ```
 
 ### Doctor (diagnostics)
-`webwerk doctor` runs health checks. Two scopes:
+`ww doctor` runs health checks. Two scopes:
 ```bash
 # Check webwerk's own setup (.env, ~/.keys, DB, WP-CLI, scripts). Default scope.
-./webwerk doctor          # same as: ./webwerk doctor config
+./ww doctor          # same as: ./ww doctor config
 
 # Per-site health verdict: is each WordPress install actually working?
 # (wp-content present, WordPress installed, DB reachable) -> OK / ERR per site
-./webwerk doctor sites
-./webwerk doctor sites -s site1,site2   # scope to specific sites
+./ww doctor sites
+./ww doctor sites -s site1,site2   # scope to specific sites
 ```
 `doctor config` checks the **tool**; `doctor sites` checks the **sites** — distinct
 from `get status`/`get brief`, which report site *inventory* rather than a pass/fail
@@ -1357,23 +1355,23 @@ health verdict.
 Test all modes before submitting:
 ```bash
 # Verify help works for all subcommands
-webwerk -h
-webwerk install -h
-webwerk update -h
-webwerk set -h
-webwerk update ddev -h
-webwerk set ddev -h
+ww -h
+ww install -h
+ww update -h
+ww set -h
+ww update ddev -h
+ww set ddev -h
 
 # Test all installation modes
-webwerk install local --wp-title="Test Full"
-webwerk install bare --wp-title="Test Minimal"
-webwerk install ddev --wp-title="Test DDEV"
+ww install local --wp-title="Test Full"
+ww install bare --wp-title="Test Minimal"
+ww install ddev --wp-title="Test DDEV"
 
 # Test update functionality
-webwerk update -s testsite
+ww update -s testsite
 
 # Test management features
-webwerk set -s testsite -x on
+ww set -s testsite -x on
 ```
 
 ## 📄 License
