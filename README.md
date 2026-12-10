@@ -31,19 +31,22 @@ Läuft unter Linux, WSL2 und macOS.
 ```bash
 git clone https://github.com/webwerk/ww-wpms.git
 cd ww-wpms
-sudo ./install.sh        # installiert nach /usr/local/bin + Shell-Completions
-ww doctor           # Einrichtung prüfen
+./install.sh             # Link nach ~/.local/bin/ww + Shell-Completions (kein sudo)
+ww doctor                # Einrichtung prüfen
 ```
 
 Completions für **fish**, **bash** und **zsh** liegen in `completions/` und werden
 von `install.sh` automatisch eingerichtet.
+
+Der Befehl heißt jetzt **`ww`**. Der alte Name `webwerk` bleibt als Alias
+(Symlink) erhalten, alte Skripte und Gewohnheiten funktionieren also weiter.
 
 ## Konfiguration
 
 Zwei Dateien:
 
 - **`.env`** — Datenbank, WordPress, Git, lokale URL-Basis (`cp env.example .env`)
-- **`~/.keys`** — Lizenzschlüssel, außerhalb des Repos (`cp keys.template ~/.keys && chmod 600 ~/.keys`)
+- **`~/.keys`** — Lizenzschlüssel, außerhalb des Repos (`cp keys.example ~/.keys && chmod 600 ~/.keys`)
 
 ### Git-Profile
 
@@ -86,6 +89,11 @@ unbekannter `-G`-Name ist ein Fehler und listet die bekannten Profile auf.
 Genauso wenig ist die lokale URL-Basis fest eingebaut: Ist `LOCAL_URL_BASE`
 nicht gesetzt (und fehlen `-b`/`-u`), fragt die Installation einmal danach und
 schreibt den Wert in die `.env`.
+
+**Bestehende Datenbank:** Enthält die Ziel-Datenbank schon Tabellen (Neuinstallation,
+oder zwei Verzeichnisse wie `my-site`/`my_site` ergeben denselben DB-Namen), fragt
+`install`, bevor es sie leert — ohne Terminal bricht es ab. Mit `-N NAME` einen anderen
+DB-Namen wählen (nur Buchstaben, Ziffern, `_`).
 
 `install -r URL` umgeht Profile für einen einzelnen Klon. `-g`/`--git-user` und
 `-p`/`--git-protocol` gibt es nicht mehr — diese Werte stehen im Profil.
@@ -133,15 +141,15 @@ ww get brief                         # kurzer Überblick je Seite
 ww get brief --outdated              # nur Seiten mit verfügbaren Updates
 ww get plugins                       # Plugin-Liste je Seite
 ww get branch                        # Branches je wp-content-Repo (-l lokal / -r remote);
-                                          # holt vorher die Remote-Refs, zeigt also auch
-                                          # Branches, die nach dem Klonen entstanden sind
+                                     # holt vorher die Remote-Refs, zeigt also auch
+                                     # Branches, die nach dem Klonen entstanden sind
 ww get status -a                     # ausführlich, Seite für Seite (Pause dazwischen)
 
 # Ändern
-ww set -s meineseite -x on           # Debug-Modus einschalten
+ww set -s meineseite config debug on # Debug-Modus einschalten
 ww set plugin update all             # Plugins aktualisieren
 ww set branch live                   # ein Befehl: fetch + anlegen (folgt origin/live,
-                                          # wenn dort vorhanden) + hinwechseln + push -u origin
+                                     # wenn dort vorhanden) + hinwechseln + push -u origin
 ww set branch live no-push           # dasselbe, aber nur lokal
 ww set branch all                    # alle Remote-Branches lokal anlegen (kein Wechsel)
 ww set branch rename relaunch        # aktuellen Branch umbenennen + neuen Namen pushen

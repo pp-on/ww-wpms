@@ -159,7 +159,7 @@ cp env.example .env
 
 **Create license keys file:**
 ```bash
-cp keys.template ~/.keys
+cp keys.example ~/.keys
 chmod 600 ~/.keys
 # Edit ~/.keys with your actual license keys
 ```
@@ -201,7 +201,7 @@ ww-wpms/
 ├── ww                               # Main dispatcher script (alias: webwerk)
 ├── .env                            # Configuration (copy from env.example)
 ├── env.example                    # Configuration template
-├── keys.template                   # License keys template
+├── keys.example                    # License keys template
 ├── README.md                       # German overview (default)
 ├── README.en.md                    # This file (full English reference)
 ├── completions/
