@@ -366,7 +366,7 @@ Features:
 - ✅ Database in container
 - ✅ Repository cloning
 - ✅ Plugin activation
-- ✅ Accessible via `sitename.ddev.site`
+- ✅ Accessible via `http://sitename.localhost` (no DNS, no Windows admin)
 
 ## 🛠️ Command Reference
 
@@ -417,7 +417,7 @@ ww install bare --wp-title="Simple Site"
 # DDEV install
 ww install ddev --wp-title="DDEV Site"
 ww install ddev -G arbeit          # with the 'arbeit' git profile
-ww install ddev -n                 # use nip.io (no /etc/hosts admin rights needed)
+ww install ddev                    # http://<dir>.localhost, no DNS, no Windows admin
 
 # Batch: install into every empty subdirectory of the current dir
 # (dir name = site/repo name; non-empty dirs are skipped, never overwritten)
@@ -1010,7 +1010,6 @@ Full DDEV support for containerized development:
 # Install DDEV site
 ww install ddev                        # standard install
 ww install ddev -G arbeit             # with the 'arbeit' git profile
-ww install ddev -n                    # use nip.io (no /etc/hosts admin rights)
 ww install ddev -W                    # also add entry to Windows hosts file
 
 # Access site

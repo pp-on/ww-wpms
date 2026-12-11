@@ -180,7 +180,6 @@ complete -c ww -n __ww_install_ctx -s r -l repo-url       -r -d 'Repository URL 
 complete -c ww -n __ww_install_ctx -s G -l git-profile -x -a '(__ww_profile_names)' -d 'Git profile to clone with (ww set profile add)'
 complete -c ww -n __ww_install_ctx -s w -l wp-cli         -r -d 'Path to WP-CLI executable'
 complete -c ww -n __ww_install_ctx -s d -l target-dir     -r -d 'Target installation directory'
-complete -c ww -n __ww_install_ctx -s n -l nip-io       -d 'Use nip.io DNS (no hosts file, DDEV only)'
 complete -c ww -n __ww_install_ctx -l lemp              -d 'Generate nginx.conf (default)'
 complete -c ww -n __ww_install_ctx -l lamp              -d 'Generate .htaccess (LAMP stack)'
 complete -c ww -n __ww_install_ctx -s X -l production    -d 'Add nginx security hardening'

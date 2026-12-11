@@ -35,7 +35,9 @@ The CLI is **verb-first**: `ww VERB [MODE] [WHAT] [OPTIONS]`.
 - **MODE** = `local (default) | bare | ddev` — where it runs. `bare` is install-only;
   `local` is the default for every verb (including `remove`); `ddev` runs against the
   DDEV container. `ddev` is a **mode word only** (`install ddev`, `update ddev`, …) —
-  there is no standalone `ddev <verb>` form. `doctor` takes no mode; its WHATs are
+  there is no standalone `ddev <verb>` form. In ddev mode `WP_CLI_PATH` is the wrapper
+  `scripts/utils/ddev-wp` (runs `ddev wp`), never the two-word string `"ddev wp"`:
+  the code calls `"${WP_CLI_PATH}"` quoted, which a two-word value breaks. `doctor` takes no mode; its WHATs are
   `config` (default — the tool/env) and `sites` (per-site health).
 - **WHAT** = the verb's object/scope where it has one, e.g. `get themes`,
   `update plugins`, `update plugin <name>`, `set theme [webwerk|NAME|NUM]`,
@@ -208,7 +210,7 @@ Essential variables defined in `.env`:
   pointer to profiles). Library: `scripts/utils/gitprofiles.sh` (`gp_*`, exported)
 - `LOCAL_URL_BASE` - Development URL structure (siteurl = `<base>/<dirname>`).
   Not hardcoded either: unset + no `-b`/`-u` prompts once and saves to the
-  `.env` (`gp_resolve_base_url()`); ddev sets its own `.ddev.site`/nip.io URL
+  `.env` (`gp_resolve_base_url()`); ddev sets its own URL: `http://<dir>.localhost` (no DNS; on WSL sets DDEV's global `wsl2-no-windows-hosts-mgt` so no Windows admin is needed). `-n`/`--nip-io` was removed (errors with a pointer)
 - `WEBSERVER_USER`, `WEBSERVER_GROUP` - File permissions
 
 ## Logging

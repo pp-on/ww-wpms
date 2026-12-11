@@ -40,6 +40,82 @@ log_error() {
     echo -e "${RED}[ERROR]${COLOR_OFF} $*" >&2
 }
 
+# FILE -> make sure FILE (a wsl.conf) has systemd=true under [boot], keeping
+# everything else. Returns 1 if it was already set (nothing written).
+wsl_conf_enable_systemd() {
+    local f="$1" tmp
+    grep -qE '^\s*systemd\s*=\s*true' "$f" 2>/dev/null && return 1
+    tmp="$(mktemp)"
+    if grep -q '^\[boot\]' "$f" 2>/dev/null; then
+        # drop a systemd=false, then add systemd=true right after [boot]
+        sed -E '/^\s*systemd\s*=/d; /^\[boot\]/a systemd=true' "$f" > "$tmp"
+    else
+        { cat "$f" 2>/dev/null; printf '\n[boot]\nsystemd=true\n'; } > "$tmp"
+    fi
+    cat "$tmp" > "$f" && rm -f "$tmp"
+}
+
+# DDEV for `ww install ddev`: on Arch (incl. WSL) install docker + ddev + mkcert
+# if missing. Everything runs with sudo *inside* Linux - no Windows admin needed
+# (Docker runs in WSL, not Docker Desktop). Other distros: print the docs link.
+ensure_ddev() {
+    if command -v ddev >/dev/null 2>&1 && command -v docker >/dev/null 2>&1; then
+        log_info "DDEV and Docker found, skipping DDEV setup"
+        return 0
+    fi
+    if ! command -v pacman >/dev/null 2>&1; then
+        log_warning "DDEV not found. Install it: https://ddev.readthedocs.io/en/stable/users/install/"
+        return 0
+    fi
+    local reply=""
+    [[ -t 0 ]] && read -r -p "DDEV/Docker not found. Install docker, ddev and mkcert now (uses sudo)? [y/N] " reply
+    if [[ ! "$reply" =~ ^[Yy]$ ]]; then
+        log_info "Skipped DDEV setup (needed only for 'ww install ddev')"
+        return 0
+    fi
+
+    sudo pacman -S --needed --noconfirm docker docker-compose docker-buildx mkcert base-devel git || return 1
+
+    # ddev is in the AUR (ddev-bin): use an AUR helper if there is one, else makepkg
+    if ! command -v ddev >/dev/null 2>&1; then
+        if command -v yay >/dev/null 2>&1; then yay -S --needed ddev-bin
+        elif command -v paru >/dev/null 2>&1; then paru -S --needed ddev-bin
+        else
+            local build; build="$(mktemp -d)"
+            git clone --depth 1 https://aur.archlinux.org/ddev-bin.git "$build/ddev-bin" \
+                && (cd "$build/ddev-bin" && makepkg -si --needed --noconfirm)
+            rm -rf "$build"
+        fi
+        command -v ddev >/dev/null 2>&1 || { log_error "ddev install failed"; return 1; }
+    fi
+
+    # docker needs systemd; on WSL it is off unless /etc/wsl.conf turns it on
+    if [[ "$(ps -p 1 -o comm= 2>/dev/null)" != "systemd" ]]; then
+        if grep -qi microsoft /proc/version 2>/dev/null; then
+            local tmp; tmp="$(mktemp)"
+            sudo cat /etc/wsl.conf > "$tmp" 2>/dev/null || true
+            if wsl_conf_enable_systemd "$tmp"; then
+                sudo cp "$tmp" /etc/wsl.conf && log_success "Enabled systemd in /etc/wsl.conf"
+            fi
+            rm -f "$tmp"
+            log_warning "Restart WSL to start systemd: in Windows PowerShell run  wsl --shutdown"
+            log_warning "(no admin needed), open the distro again and re-run ./install.sh"
+        else
+            log_warning "systemd is not running; start dockerd yourself before using ddev"
+        fi
+    else
+        sudo systemctl enable --now docker
+    fi
+
+    if ! id -nG | grep -qw docker; then
+        sudo usermod -aG docker "$USER"
+        log_warning "Added $USER to the docker group - log out/in (or wsl --shutdown) to apply"
+    fi
+    mkcert -install || log_warning "mkcert -install failed (https certs for ddev)"
+    log_success "DDEV installed: $(ddev --version 2>/dev/null | head -1)"
+    log_info "'ww install ddev' uses http://<site>.localhost: no DNS, no Windows hosts file, no admin"
+}
+
 # Install DDEV global command overrides
 install_ddev_commands() {
     local dest_dir
@@ -197,6 +273,9 @@ install_webwerk() {
         log_info "You may need to restart your terminal or update your PATH"
     fi
     
+    # DDEV (+ Docker, mkcert) for 'ww install ddev', if missing
+    ensure_ddev || log_warning "DDEV setup incomplete - 'ww install ddev' will not work yet"
+
     # Install DDEV command overrides
     install_ddev_commands
 
@@ -210,7 +289,7 @@ install_webwerk() {
     log_info "Don't forget to configure your environment:"
     log_info "1. Copy env.example to .env and edit your settings (if not done above)"
     log_info "2. Create ~/.keys with your license keys"
-    log_info "3. Run 'ww status' to verify configuration"
+    log_info "3. Run 'ww doctor' to verify configuration"
 }
 
 # Uninstall function

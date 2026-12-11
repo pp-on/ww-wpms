@@ -113,7 +113,6 @@ _webwerk_install() {
         '(-G --git-profile)'{-G,--git-profile}'=[Git profile to clone with (ww set profile add)]:profile:_webwerk_profile_names' \
         '(-w --wp-cli)'{-w,--wp-cli}'=[Path to WP-CLI executable]:path:_files' \
         '(-d --target-dir)'{-d,--target-dir}'=[Target installation directory]:dir:_files -/' \
-        '(-n --nip-io)'{-n,--nip-io}'[Use nip.io DNS (DDEV only)]' \
         '--lemp[Generate nginx.conf (default)]' \
         '--lamp[Generate .htaccess (LAMP stack)]' \
         '(-X --production)'{-X,--production}'[Add nginx security hardening]' \

@@ -37,7 +37,7 @@ init_config() {
     [[ "$DB_NAME" =~ ^[A-Za-z0-9_]+$ ]] || { log_error "Invalid database name '$DB_NAME' (letters, digits, _ only)"; exit 1; }
     # Site URL: no hardcoded host. -u/--wp-url wins; otherwise it is built from
     # LOCAL_URL_BASE, which is asked for and saved to the .env when unset.
-    # (ddev mode overrides WP_URL later with <site>.ddev.site / nip.io.)
+    # (ddev mode overrides WP_URL later with http://<site>.localhost.)
     if [[ -z "${WP_URL:-}" && "${INSTALL_MODE:-local}" != "ddev" ]]; then
         local _base
         _base="$(gp_resolve_base_url)" || exit 1
@@ -206,51 +206,30 @@ install_ddev_wordpress() {
     DB_PASSWORD="db"
     DB_NAME="db"
     DB_HOST="db"
-    WP_CLI_PATH="ddev wp"
+    WP_CLI_PATH="${SCRIPT_DIR}/../utils/ddev-wp"
 
-    # Set URL based on nip.io flag
-    if [[ "${USE_NIP_IO:-false}" == true ]]; then
-        WP_URL="${CURRENT_DIR}.127.0.0.1.nip.io"
-        log_info "Using nip.io for DNS (no hosts file required)"
-    else
-        WP_URL="${CURRENT_DIR}.ddev.site"
+    # Hostname <site>.localhost: browsers resolve it to 127.0.0.1 themselves,
+    # so it needs no public DNS (nip.io/ddev.site are blocked on networks with
+    # DNS-rebinding protection and leak site names) and, on WSL, no Windows
+    # hosts file (needs admin). DDEV pins it in the Linux /etc/hosts itself.
+    if grep -qi microsoft /proc/version 2>/dev/null \
+         && ! ddev config global 2>/dev/null | grep -q 'wsl2-no-windows-hosts-mgt=true'; then
+        # otherwise ddev start tries the Windows hosts file and fails without admin
+        log_info "Telling DDEV not to edit the Windows hosts file (needs admin; .localhost does not need it)"
+        ddev config global --wsl2-no-windows-hosts-mgt=true >/dev/null
     fi
+    local host="${CURRENT_DIR}.localhost"
+    # http: Windows browsers don't trust DDEV's https certificate without extra setup
+    WP_URL="http://${host}"
+    log_info "Site hostname: $host"
 
-    # Check if DDEV is already configured
     if [[ -f ".ddev/config.yaml" ]]; then
         log_info "DDEV configuration found"
-        # Update config for nip.io if requested
-        if [[ "${USE_NIP_IO:-false}" == true ]]; then
-            log_info "Updating DDEV config for nip.io"
-            ddev config --project-tld="127.0.0.1.nip.io" \
-                --additional-fqdns="${CURRENT_DIR}.127.0.0.1.nip.io"
-        fi
+        ddev config --project-tld=localhost
     else
-        # Initialize DDEV - disable settings management if using nip.io
         log_info "Initializing DDEV configuration"
-        if [[ "${USE_NIP_IO:-false}" == true ]]; then
-            ddev config --project-type=wordpress --docroot=. --project-name="$CURRENT_DIR" \
-                --additional-fqdns="${CURRENT_DIR}.127.0.0.1.nip.io" \
-                --disable-settings-management
-        else
-            ddev config --project-type=wordpress --docroot=. --project-name="$CURRENT_DIR"
-        fi
-    fi
-
-    # Ensure hosts entry exists for nip.io (needed when corporate DNS blocks nip.io)
-    if [[ "${USE_NIP_IO:-false}" == true ]]; then
-        local nip_hostname="${CURRENT_DIR}.127.0.0.1.nip.io"
-        if ! grep -q "$nip_hostname" /etc/hosts 2>/dev/null; then
-            log_info "Adding $nip_hostname to /etc/hosts (corporate DNS workaround)"
-            echo "127.0.0.1 $nip_hostname" | sudo tee -a /etc/hosts >/dev/null
-        fi
-    else
-        # Always add ddev.site entry to WSL /etc/hosts
-        local ddev_hostname="${CURRENT_DIR}.ddev.site"
-        if ! grep -q "$ddev_hostname" /etc/hosts 2>/dev/null; then
-            log_info "Adding $ddev_hostname to /etc/hosts"
-            echo "127.0.0.1 $ddev_hostname" | sudo tee -a /etc/hosts >/dev/null
-        fi
+        ddev config --project-type=wordpress --docroot=. --project-name="$CURRENT_DIR" \
+            --project-tld=localhost
     fi
 
     # Add entry to Windows hosts file if -W flag is set
@@ -808,7 +787,6 @@ GIT OPTIONS:
 OTHER OPTIONS:
   -w, --wp-cli=PATH     Path to WP-CLI executable (default: wp)
   -d, --target-dir=DIR  Target installation directory (default: current dir)
-  -n, --nip-io          Use nip.io for DNS (no hosts file needed, DDEV mode only)
   --lemp, --nginx       Generate nginx.conf (LEMP stack)
   --lamp, --apache      Generate .htaccess instead of nginx.conf (LAMP stack)
                         (default: auto-detect the running web server; nginx if unsure)
@@ -823,7 +801,7 @@ EXAMPLES:
     ww install --wp-title="My Site"
     ww install local --wp-title="My Site"
     ww install ddev -G arbeit
-    ww install ddev -n                        # Use nip.io (no admin rights needed)
+    ww install ddev                           # http://<dir>.localhost, no admin needed
     ww install bare --db-host=127.0.0.1
 
 CONFIGURATION FILES:
@@ -836,7 +814,6 @@ EOF
 
 parse_arguments() {
     # Initialize optional flags
-    USE_NIP_IO=false
     USE_WINDOWS_HOSTS=false
     ACTIVATE_THEME=false
     THEME_NAME=""
@@ -963,7 +940,8 @@ parse_arguments() {
                 }
                 ;;
             -n|--nip-io)
-                USE_NIP_IO=true
+                log_error "$1 was removed: ddev sites use http://<dir>.localhost (no DNS, no admin)"
+                exit 1
                 ;;
             -W|--windows-hosts)
                 USE_WINDOWS_HOSTS=true

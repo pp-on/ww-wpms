@@ -129,7 +129,7 @@ _webwerk() {
                         --wp-admin-user --wp-admin-pass --wp-admin-email --wpu --wpp --wpe --theme
                         --repo-url --git-profile
                         --wp-cli --target-dir
-                        --nip-io --lemp --lamp --production --no-activate --all-branches
+                        --lemp --lamp --production --no-activate --all-branches
                         --multisite --subdomains -v --verbose --debug --help
                         -b -G -n -h
                         -H -U -P -N -u -t -e -r -w -d -X -m -s -T -B

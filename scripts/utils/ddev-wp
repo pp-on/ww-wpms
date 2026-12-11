@@ -1,0 +1,5 @@
+#!/bin/bash
+# WP-CLI inside the DDEV project of the current dir. ddev mode points
+# WP_CLI_PATH here: one executable path, so quoted "${WP_CLI_PATH}" calls work
+# (the two-word string "ddev wp" does not).
+exec ddev wp "$@"

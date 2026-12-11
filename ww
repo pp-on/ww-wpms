@@ -180,7 +180,7 @@ EXAMPLES:
   $0 install ddev -G arbeit               # clone with the 'arbeit' git profile
   $0 get profiles                         # list git profiles
   $0 set profile add                      # add one (name, user, host, protocol)
-  $0 i ddev -n                            # Use nip.io (no hosts file needed)
+  $0 i ddev                               # http://<dir>.localhost (no admin)
   $0 update --sites=site1,site2
   $0 update --all-sites --yes-update
   $0 update ddev                          # Update the DDEV site here
@@ -453,20 +453,13 @@ ddev_remove() {
     log_success "DDEV containers removed successfully"
 }
 
-# Run the updater against the DDEV site in the current directory.
-ddev_update() {
-    log_info "Running WordPress update (mode: ddev)"
+# ddev mode: WP-CLI runs inside the DDEV project of the current dir
+ddev_env() {
     if ! ddev status >/dev/null 2>&1; then
         log_error "DDEV is not running. Please start DDEV first with 'ddev start'"
         exit 1
     fi
-    export WP_CLI_PATH="ddev wp"
-    export WORDPRESS_BASE_DIR=""
-    if [[ ! -f "${SCRIPT_DIR}/scripts/update/wpupdate.sh" ]]; then
-        log_error "Update script not found: ${SCRIPT_DIR}/scripts/update/wpupdate.sh"
-        exit 1
-    fi
-    exec bash "${SCRIPT_DIR}/scripts/update/wpupdate.sh" --sites . "$@"
+    export WP_CLI_PATH="${SCRIPT_DIR}/scripts/utils/ddev-wp"
 }
 
 # Remove host-side WordPress site(s): drop each site's database, then wipe the
@@ -685,7 +678,9 @@ main() {
             fi
             # Optional leading mode: 'ddev' runs inside the container; 'local' is the default
             case "$(resolve_word "${1:-}" local ddev)" in
-                "ddev")  shift; ddev_update "$@" ;;
+                "ddev")  shift; ddev_env; export WORDPRESS_BASE_DIR=""
+                         log_info "Running WordPress update (mode: ddev)"
+                         set -- "$@" --sites . ;;
                 "local") shift ;;  # explicit local; fall through to normal handling
             esac
             local update_target="${1:-}"
@@ -747,11 +742,7 @@ main() {
                 "ddev")
                     shift
                     log_info "Executing WordPress modification (mode: ddev)"
-                    if ! ddev status >/dev/null 2>&1; then
-                        log_error "DDEV is not running. Please start DDEV first with 'ddev start'"
-                        exit 1
-                    fi
-                    export WP_CLI_PATH="ddev wp"
+                    ddev_env
                     export WORDPRESS_BASE_DIR="."
                     ;;
                 "local")
@@ -774,11 +765,7 @@ main() {
             case "${1:-}" in
                 "ddev")
                     shift
-                    if ! ddev status >/dev/null 2>&1; then
-                        log_error "DDEV is not running. Please start DDEV first with 'ddev start'"
-                        exit 1
-                    fi
-                    export WP_CLI_PATH="ddev wp"
+                    ddev_env
                     export WORDPRESS_BASE_DIR="."
                     ;;
                 "local")
