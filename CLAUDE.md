@@ -32,13 +32,19 @@ This is the **Webwerk WordPress Management Suite v2.0** - a comprehensive collec
 The CLI is **verb-first**: `ww VERB [MODE] [WHAT] [OPTIONS]`.
 
 - **VERB** = `install | update | set | get | remove | doctor` — the action/intent.
-- **MODE** = `local (default) | bare | ddev` — where it runs. `bare` is install-only;
+- **MODE** = `local (default) | bare | ddev | docker` — where it runs. `bare` is install-only;
   `local` is the default for every verb (including `remove`); `ddev` runs against the
   DDEV container. `ddev` is a **mode word only** (`install ddev`, `update ddev`, …) —
   there is no standalone `ddev <verb>` form. In ddev mode `WP_CLI_PATH` is the wrapper
   `scripts/utils/ddev-wp` (runs `ddev wp`), never the two-word string `"ddev wp"`:
   the code calls `"${WP_CLI_PATH}"` quoted, which a two-word value breaks. `doctor` takes no mode; its WHATs are
   `config` (default — the tool/env) and `sites` (per-site health).
+  `docker` mirrors ddev at every touch point but runs on `weser project` from the separate
+  `webserver` repo (`${WESER:-weser}`): `WP_CLI_PATH` is `scripts/utils/weser-wp` (`weser project wp`,
+  a `wordpress:cli` container as the host uid), `docker_env` checks `weser project status`,
+  `docker_remove` runs `weser project rm`, install is `install_docker_wordpress()` (waits for the
+  entrypoint's `wp-config.php`, then the usual WP-CLI steps; URL `https://<name>.localhost`).
+  `d` no longer abbreviates ddev (ambiguous with docker): use `dd`/`do`.
 - **WHAT** = the verb's object/scope where it has one, e.g. `get themes`,
   `update plugins`, `update plugin <name>`, `set theme [webwerk|NAME|NUM]`,
   `set plugin <install|copy|update|activate|deactivate|remove> [NAME]`,

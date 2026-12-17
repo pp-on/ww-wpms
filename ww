@@ -104,7 +104,8 @@ validate_configuration() {
     # Check if using DDEV mode
     local using_ddev=false
     for arg in "$@"; do
-        if [[ "$arg" == "ddev" || "$arg" == "--ddev" || "$arg" == "--mode=ddev" ]]; then
+        if [[ "$arg" == "ddev" || "$arg" == "--ddev" || "$arg" == "--mode=ddev" \
+              || "$arg" == "docker" || "$arg" == "--docker" || "$arg" == "--mode=docker" ]]; then
             using_ddev=true
             break
         fi
@@ -115,7 +116,7 @@ validate_configuration() {
 
     if [[ "$using_ddev" == true ]]; then
         # For DDEV mode, we only need basic config, not host system DB/WP-CLI
-        log_info "DDEV mode detected - using container configuration"
+        log_info "Container mode (ddev/docker) detected - using container configuration"
         [[ -z "${WP_CLI_PATH:-}" ]] && WP_CLI_PATH="wp"  # Default for DDEV
     else
         # Check essential variables for non-DDEV installations
@@ -152,23 +153,25 @@ Webwerk WordPress Management Suite v2.0
 
 USAGE: $0 COMMAND [OPTIONS]
 
-COMMANDS:  ( ww VERB [MODE] [OPTIONS] ;  MODE = local (default) | bare | ddev )
+COMMANDS:  ( ww VERB [MODE] [OPTIONS] ;  MODE = local (default) | bare | ddev | docker )
   install [local]  Local WordPress installation with git repository (default)
   install bare     Bare WordPress installation without git repository
   install ddev     DDEV-based WordPress installation
-  update [ddev]    Update WordPress core, plugins and themes (local default)
-  set [ddev]       Modify/manage existing WordPress sites (local default)
-  get [ddev]       Read-only: list plugins/themes/core, status, URLs, db query
+  install docker   Docker install via 'weser project' (nginx+PHP-FPM+MariaDB+Redis)
+  update [ddev|docker]  Update WordPress core, plugins and themes (local default)
+  set [ddev|docker]     Modify/manage existing WordPress sites (local default)
+  get [ddev|docker]     Read-only: list plugins/themes/core, status, URLs, db query
                    'get profiles' lists the git profiles installs clone from
   remove [local]   DESTRUCTIVE: drop the DB + delete files of a WP site (default)
                    (current dir; -s sites; -a/-A all sites; -y skip prompt)
   remove ddev      Remove DDEV containers and configuration
+  remove docker    Remove the weser docker project here (containers + DB volume)
   doctor [config]  Check webwerk's own setup (.env, ~/.keys, WP-CLI, scripts)
   doctor sites     Per-site health verdict (WordPress installed / DB reachable)
 
   Verbs and modes accept any unambiguous abbreviation:
   i->install  u->update  s->set  g->get  r->remove  doc->doctor
-  l->local    b->bare    d->ddev
+  l->local    b->bare    dd->ddev    do->docker
   (the old 'full'/'minimal'/'wp' names are gone; use local/bare)
 
 OPTIONS:
@@ -188,6 +191,8 @@ EXAMPLES:
   $0 set -s mysite config debug on
   $0 set ddev -S                          # Modify DDEV site
   $0 remove ddev                          # remove the DDEV container here
+  $0 install docker                       # https://<dir>.localhost via weser
+  $0 update docker                        # update the docker site here
   $0 remove local                         # drop DB + wipe files of the WP site here
   $0 remove local -s acme                 # remove the 'acme' site under the base dir
   $0 remove local -A                      # remove every WP site under the base dir
@@ -462,6 +467,26 @@ ddev_env() {
     export WP_CLI_PATH="${SCRIPT_DIR}/scripts/utils/ddev-wp"
 }
 
+# docker mode: WP-CLI runs in the weser project (webserver repo) of the current dir
+docker_env() {
+    if ! "${WESER:-weser}" project status >/dev/null 2>&1; then
+        log_error "No running weser project here. Start it with 'weser project up' (or 'ww install docker')"
+        exit 1
+    fi
+    export WP_CLI_PATH="${SCRIPT_DIR}/scripts/utils/weser-wp"
+}
+
+# Remove the weser docker project in the current dir (containers + DB volume; files stay).
+docker_remove() {
+    if [[ ! -f ".weser/.env" ]]; then
+        log_warning "No weser project found in current directory"
+        exit 0
+    fi
+    local yes=""
+    [[ " $* " == *" -y "* ]] && yes=-y
+    "${WESER:-weser}" project rm $yes && log_success "weser project removed (files kept)"
+}
+
 # Remove host-side WordPress site(s): drop each site's database, then wipe the
 # directory contents (the now-empty dir is kept). DESTRUCTIVE.
 #   (default)   current dir, which must be a WordPress install
@@ -620,7 +645,7 @@ main() {
                 # forward the real args so wpset can show per-WHAT help (theme/plugin);
                 # drop a leading mode word (local/ddev)
                 local modargs=("${@:2}")
-                if [[ "${modargs[0]:-}" == "local" || "${modargs[0]:-}" == "ddev" ]]; then
+                if [[ "${modargs[0]:-}" =~ ^(local|ddev|docker)$ ]]; then
                     modargs=("${modargs[@]:1}")
                 fi
                 exec bash "${SCRIPT_DIR}/scripts/set/wpset.sh" "${modargs[@]}" ;;
@@ -628,7 +653,7 @@ main() {
                 # forward the real args so wpget can show per-target help;
                 # drop a leading mode word (local/ddev) — help needs no container
                 local getargs=("${@:2}")
-                if [[ "${getargs[0]:-}" == "local" || "${getargs[0]:-}" == "ddev" ]]; then
+                if [[ "${getargs[0]:-}" =~ ^(local|ddev|docker)$ ]]; then
                     getargs=("${getargs[@]:1}")
                 fi
                 exec bash "${SCRIPT_DIR}/scripts/get/wpget.sh" "${getargs[@]}" ;;
@@ -653,16 +678,16 @@ main() {
     # Execute command
     case "$command" in
         "install")
-            # Syntax: ww install [local|bare|ddev]  (local is the default)
+            # Syntax: ww install [local|bare|ddev|docker]  (local is the default)
             local mode="local"
             case "${1:-}" in
                 -*|"") ;;  # no mode word (flag or none): keep default, consume nothing
                 *)
-                    mode="$(resolve_word "$1" local bare ddev)"
+                    mode="$(resolve_word "$1" local bare ddev docker)"
                     case "$mode" in
-                        local|bare|ddev) shift ;;  # a real mode word -> consume it
+                        local|bare|ddev|docker) shift ;;  # a real mode word -> consume it
                         *)
-                            log_error "Unknown install mode: '$1'. Use: local, bare, ddev"
+                            log_error "Unknown install mode: '$1'. Use: local, bare, ddev, docker"
                             exit 1
                             ;;
                     esac
@@ -677,9 +702,12 @@ main() {
                 exit 1
             fi
             # Optional leading mode: 'ddev' runs inside the container; 'local' is the default
-            case "$(resolve_word "${1:-}" local ddev)" in
+            case "$(resolve_word "${1:-}" local ddev docker)" in
                 "ddev")  shift; ddev_env; export WORDPRESS_BASE_DIR=""
                          log_info "Running WordPress update (mode: ddev)"
+                         set -- "$@" --sites . ;;
+                "docker") shift; docker_env; export WORDPRESS_BASE_DIR=""
+                         log_info "Running WordPress update (mode: docker)"
                          set -- "$@" --sites . ;;
                 "local") shift ;;  # explicit local; fall through to normal handling
             esac
@@ -738,11 +766,17 @@ main() {
                 exit 1
             fi
             # Optional environment target: local (default) or ddev
-            case "$(resolve_word "${1:-}" local ddev)" in
+            case "$(resolve_word "${1:-}" local ddev docker)" in
                 "ddev")
                     shift
                     log_info "Executing WordPress modification (mode: ddev)"
                     ddev_env
+                    export WORDPRESS_BASE_DIR="."
+                    ;;
+                "docker")
+                    shift
+                    log_info "Executing WordPress modification (mode: docker)"
+                    docker_env
                     export WORDPRESS_BASE_DIR="."
                     ;;
                 "local")
@@ -768,6 +802,11 @@ main() {
                     ddev_env
                     export WORDPRESS_BASE_DIR="."
                     ;;
+                "docker")
+                    shift
+                    docker_env
+                    export WORDPRESS_BASE_DIR="."
+                    ;;
                 "local")
                     shift
                     ;;
@@ -775,20 +814,20 @@ main() {
             exec bash "${SCRIPT_DIR}/scripts/get/wpget.sh" "$@"
             ;;
         "remove")
-            # Syntax: ww remove [local|ddev] [OPTIONS]  (DESTRUCTIVE; local is the default)
+            # Syntax: ww remove [local|ddev|docker] [OPTIONS]  (DESTRUCTIVE; local is the default)
             local rmode="local"
             case "${1:-}" in
                 -*|"") ;;  # no mode word (flag or none): keep default local, consume nothing
                 *)
-                    rmode="$(resolve_word "$1" local bare ddev)"
+                    rmode="$(resolve_word "$1" local bare ddev docker)"
                     case "$rmode" in
-                        local|ddev) shift ;;  # a real mode word -> consume it
+                        local|ddev|docker) shift ;;  # a real mode word -> consume it
                         "bare")
                             log_error "No separate 'bare' removal; use: ww remove local"
                             exit 1
                             ;;
                         *)
-                            log_error "Unknown remove mode: '$1'. Use: local, ddev"
+                            log_error "Unknown remove mode: '$1'. Use: local, ddev, docker"
                             exit 1
                             ;;
                     esac
@@ -796,6 +835,7 @@ main() {
             esac
             case "$rmode" in
                 "ddev")  ddev_remove ;;
+                "docker") docker_remove "$@" ;;
                 "local") remove_local "$@" ;;
             esac
             ;;

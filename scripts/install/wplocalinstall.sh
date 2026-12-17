@@ -37,8 +37,8 @@ init_config() {
     [[ "$DB_NAME" =~ ^[A-Za-z0-9_]+$ ]] || { log_error "Invalid database name '$DB_NAME' (letters, digits, _ only)"; exit 1; }
     # Site URL: no hardcoded host. -u/--wp-url wins; otherwise it is built from
     # LOCAL_URL_BASE, which is asked for and saved to the .env when unset.
-    # (ddev mode overrides WP_URL later with http://<site>.localhost.)
-    if [[ -z "${WP_URL:-}" && "${INSTALL_MODE:-local}" != "ddev" ]]; then
+    # (ddev/docker mode override WP_URL later with http(s)://<site>.localhost.)
+    if [[ -z "${WP_URL:-}" && "${INSTALL_MODE:-local}" != "ddev" && "${INSTALL_MODE:-local}" != "docker" ]]; then
         local _base
         _base="$(gp_resolve_base_url)" || exit 1
         WP_URL="${_base}/${CURRENT_DIR}"
@@ -110,6 +110,20 @@ trap 'handle_error $LINENO' ERR
 validate_requirements() {
     local missing_deps=()
 
+    # docker mode: only weser (webserver repo), docker and git
+    if [[ "${INSTALL_MODE:-}" == "docker" ]]; then
+        local c
+        for c in "${WESER:-weser}" docker git; do
+            command -v "$c" &>/dev/null || missing_deps+=("$c")
+        done
+        if [[ ${#missing_deps[@]} -gt 0 ]]; then
+            log_error "Missing for docker mode: ${missing_deps[*]} (weser: install.sh of the webserver repo, or set WESER=/path/to/weser)"
+            exit 1
+        fi
+        log_success "weser and docker found, skipping other dependency checks"
+        return 0
+    fi
+
     # For DDEV mode, only check for ddev command
     if [[ "${INSTALL_MODE:-}" == "ddev" ]]; then
         if ! command -v ddev &> /dev/null; then
@@ -146,9 +160,9 @@ validate_requirements() {
 
 # Validate database connection
 validate_database() {
-    # Skip database validation for DDEV (database runs in container)
-    if [[ "${INSTALL_MODE:-}" == "ddev" ]]; then
-        log_info "DDEV mode - skipping host database validation"
+    # Skip database validation for DDEV/docker (database runs in container)
+    if [[ "${INSTALL_MODE:-}" == "ddev" || "${INSTALL_MODE:-}" == "docker" ]]; then
+        log_info "${INSTALL_MODE} mode - skipping host database validation"
         return 0
     fi
 
@@ -257,6 +271,41 @@ install_ddev_wordpress() {
     set_permissions
     
     log_success "DDEV WordPress installation completed"
+}
+
+# Install WordPress in a weser docker project (webserver repo: nginx + PHP-FPM
+# + MariaDB + Redis behind Traefik, https://<site>.localhost with mkcert).
+install_docker_wordpress() {
+    log_info "Starting docker (weser) WordPress installation for: $CURRENT_DIR"
+    local weser="${WESER:-weser}" name
+    # weser project names: a-z 0-9 -
+    name="$(tr 'A-Z_.' 'a-z--' <<<"$CURRENT_DIR")"
+    DB_USER="wp"; DB_PASSWORD="wp"; DB_NAME="wp"; DB_HOST="db"
+    WP_CLI_PATH="${SCRIPT_DIR}/../utils/weser-wp"
+    WP_URL="https://${name}.localhost"
+    log_info "Site hostname: ${name}.localhost"
+
+    [[ -f ".weser/.env" ]] || "$weser" project init -t wp -n "$name" || exit 1
+    "$weser" project up || exit 1
+
+    # The wordpress:fpm entrypoint copies core and writes wp-config.php on first
+    # start; wait for it so WP-CLI below doesn't race that copy.
+    local i
+    for i in $(seq 1 60); do
+        [[ -f wp-config.php ]] && break
+        sleep 1
+    done
+    [[ -f wp-config.php ]] || { log_error "Container did not finish copying WordPress (see: docker logs weser-${name}-php-1)"; exit 1; }
+
+    download_wordpress
+    create_wp_config
+    $WP_CLI_PATH config set WP_REDIS_HOST redis   # Redis Object Cache plugin reads this
+    install_wordpress
+    disable_search_indexing
+    clone_repository
+    setup_license_keys
+
+    log_success "Docker WordPress installation completed"
 }
 
 #===============================================================================
@@ -728,21 +777,24 @@ WordPress Local Installation Script v2.0
 =========================================
 
 USAGE:
-  ww install [local|bare|ddev] [OPTIONS]
+  ww install [local|bare|ddev|docker] [OPTIONS]
   ww install -h    (this help)
 
 TLDR:
   ww install                         # local install (default)
   ww install ddev -G arbeit          # DDEV install with the 'arbeit' git profile
   ww install bare                    # bare install without repo
+  ww install docker                  # weser docker project, https://<dir>.localhost
 
   Direct call (advanced):
-    $0 [local|bare|ddev] [OPTIONS]
+    $0 [local|bare|ddev|docker] [OPTIONS]
 
 INSTALLATION MODES:
   local     Local WordPress installation with git repository (default)
   bare      Bare WordPress installation without git repository
   ddev      DDEV-based WordPress installation
+  docker    Docker via 'weser project' from the webserver repo
+            (nginx + PHP-FPM + MariaDB + Redis, https://<dir>.localhost)
 
 BATCH (multiple sites):
   -A                    Install into every empty subdirectory of the current dir
@@ -820,12 +872,12 @@ parse_arguments() {
     ACTIVATE_PLUGINS=true   # activate all cloned plugins by default; --no-activate opts out
     CLONE_ALL_BRANCHES=false  # only the default branch becomes local; -B/--all-branches opts in
 
-    # First argument is the installation mode (local/bare/ddev)
+    # First argument is the installation mode (local/bare/ddev/docker)
     local mode="${1:-local}"
 
     # Validate mode
     case "$mode" in
-        local|bare|ddev)
+        local|bare|ddev|docker)
             # Valid mode, continue
             ;;
         --*)
@@ -835,7 +887,7 @@ parse_arguments() {
             ;;
         *)
             log_error "Invalid installation mode: $mode"
-            log_error "Valid modes: local, bare, ddev"
+            log_error "Valid modes: local, bare, ddev, docker"
             exit 1
             ;;
     esac
@@ -1068,9 +1120,12 @@ main() {
         "ddev")
             install_ddev_wordpress
             ;;
+        "docker")
+            install_docker_wordpress
+            ;;
         *)
             log_error "Invalid installation mode: $INSTALL_MODE"
-            log_error "Valid modes: local, bare, ddev"
+            log_error "Valid modes: local, bare, ddev, docker"
             exit 1
             ;;
     esac

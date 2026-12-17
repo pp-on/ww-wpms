@@ -375,7 +375,7 @@ Features:
 ```
 ww VERB [MODE] [WHAT] [OPTIONS]
   VERB = install | update | get | set | remove | doctor
-  MODE = local (default) | bare | ddev   (ddev is a mode word, not a verb)
+  MODE = local (default) | bare | ddev | docker   (mode words, not verbs)
   WHAT = the verb's object/scope, where it has one:
            get    plugins | themes | core | status | brief | git | branch | url | db
            update plugins | plugin <name> | themes | theme <name> | core
@@ -397,7 +397,7 @@ ww VERB [MODE] [WHAT] [OPTIONS]
 
 # Verbs and modes accept any unambiguous abbreviation:
 #   i->install  u->update  s->set  g->get  r->remove  doc->doctor
-#   l->local    b->bare     d->ddev
+#   l->local    b->bare     dd->ddev    do->docker   ('d' alone is ambiguous)
 # (the old 'full'/'minimal'/'wp' names are gone; use local/bare)
 
 # Any command also takes 'help': ww help, ww <verb> help,
@@ -418,6 +418,13 @@ ww install bare --wp-title="Simple Site"
 ww install ddev --wp-title="DDEV Site"
 ww install ddev -G arbeit          # with the 'arbeit' git profile
 ww install ddev                    # http://<dir>.localhost, no DNS, no Windows admin
+
+# Docker install via 'weser project' (webserver repo: nginx + PHP-FPM + MariaDB + Redis
+# behind Traefik, https://<dir>.localhost with mkcert). Needs weser on PATH or WESER=/path/to/weser.
+ww install docker
+ww get docker status
+ww update docker
+ww remove docker -y                # containers + DB volume; site files stay
 
 # Batch: install into every empty subdirectory of the current dir
 # (dir name = site/repo name; non-empty dirs are skipped, never overwritten)

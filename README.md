@@ -103,11 +103,13 @@ DB-Namen wählen (nur Buchstaben, Ziffern, `_`).
 Verb-zuerst: `ww VERB [MODUS] [WAS] [OPTIONEN]`
 
 - **VERB** = `install | update | set | get | remove | doctor`
-- **MODUS** = `local (Standard) | bare | ddev` — `ddev` ist ein reines Modus-Wort
-  (`install ddev`, `update ddev`, …), kein eigenes Verb
+- **MODUS** = `local (Standard) | bare | ddev | docker` — `ddev`/`docker` sind reine Modus-Wörter
+  (`install ddev`, `update docker`, …), keine eigenen Verben. `docker` nutzt `weser project`
+  aus dem webserver-Repo (nginx + PHP-FPM + MariaDB + Redis hinter Traefik, `https://<dir>.localhost`);
+  `weser` muss im PATH liegen oder per `WESER=/pfad/zu/weser` gesetzt sein
 - Verben und Modi akzeptieren eindeutige Abkürzungen:
   `i`→install, `u`→update, `s`→set, `g`→get, `r`→remove, `doc`→doctor;
-  `l`→local, `b`→bare, `d`→ddev
+  `l`→local, `b`→bare, `dd`→ddev, `do`→docker (`d` allein ist mehrdeutig)
 - `ww help`, `ww <verb> help` und z. B. `ww get themes help` gehen überall
 
 ### Aufteilung nach Aufgabe
@@ -127,6 +129,7 @@ Verb-zuerst: `ww VERB [MODUS] [WAS] [OPTIONEN]`
 # Installation (local ist Standard)
 ww install --wp-title="Barrierefreie Website"
 ww install ddev                      # im DDEV-Container
+ww install docker                    # weser-Docker-Projekt (webserver-Repo)
 ww install -A -G arbeit              # Batch: in jedes leere Unterverzeichnis
 ww install -G arbeit -B              # alle Branches lokal anlegen, nicht nur main
 

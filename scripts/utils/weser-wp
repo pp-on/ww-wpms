@@ -1,0 +1,5 @@
+#!/bin/bash
+# WP-CLI inside the weser docker project of the current dir. docker mode points
+# WP_CLI_PATH here: one executable path, like ddev-wp. WESER overrides the
+# command when weser is not on PATH.
+exec "${WESER:-weser}" project wp "$@"
